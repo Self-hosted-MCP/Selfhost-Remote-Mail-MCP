@@ -32,7 +32,7 @@ The SMTP port and encryption don't match. Try 587 if you had 465, or the other w
 <details>
 <summary>"No drafts folder was found"</summary>
 
-Your provider names its folders unusually. Run the `folders` tool and look for your drafts folder; folders marked with a special role are found automatically. Open an issue with the folder names you see.
+Your provider names its folders unusually. Ask for the folder list (the `view` tool, action `folders`) and look for your drafts folder; folders marked with a special role are found automatically. Open an issue with the folder names you see.
 
 </details>
 

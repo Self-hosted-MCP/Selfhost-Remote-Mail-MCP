@@ -29,7 +29,7 @@ There's no database and no other service. Your mailbox holds the emails, the dra
 
 Take *"Anything from Sam today?"*:
 
-1. The AI app decides to use the `search` tool with `from:sam newer_than:1d`.
+1. The AI app decides to use the `view` tool (action `search`) with `from:sam newer_than:1d`.
 2. The server logs in to your mailbox over IMAP, runs the search, and logs out again. It opens a fresh connection for every request, so nothing stays connected in between.
 3. The server sends back a short list: ID, date, sender, subject. Email text comes wrapped in a note saying it's from the sender and not instructions.
 4. The AI app writes its answer to you.
@@ -66,7 +66,7 @@ flowchart TD
     A["schedule_send saves the time on the draft"] --> B{"Every minute:<br/>is a draft due?"}
     B -- "not yet" --> B
     B -- "due" --> C{"More than 2 hours late,<br/>or the time can't be read?"}
-    C -- "yes" --> H["Held, with the reason.<br/>The scheduled tool shows it"]
+    C -- "yes" --> H["Held, with the reason.<br/>The scheduled list shows it"]
     C -- "no" --> D["Normal send checks"]
     D -- "pass" --> E["Sent, copy saved in Sent"]
     D -- "fail" --> H
@@ -77,7 +77,7 @@ The scheduler checks every mailbox whose mode is **full**, one after the other. 
 1. `schedule_send` writes the send time onto the draft itself, as a hidden line in the email's header (`X-Mail-MCP-Send-At`).
 2. Every minute, the web server looks through Drafts for drafts with a send time that has passed.
 3. Each one goes through the normal send checks, then out. The hidden line is removed before sending, so recipients never see it.
-4. If something is wrong (more than 2 hours late, a bad time, a failed send), the server adds a second hidden line with the reason and leaves the draft alone. The `scheduled` tool shows it.
+4. If something is wrong (more than 2 hours late, a bad time, a failed send), the server adds a second hidden line with the reason and leaves the draft alone. The scheduled list (the `view` tool) shows it.
 
 Because the queue lives in your mailbox, a restart loses nothing.
 

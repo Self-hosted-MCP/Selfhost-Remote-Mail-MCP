@@ -6,7 +6,7 @@ Connects your calendar: your AI app can see your events, find free times, and ad
 
 | | |
 |---|---|
-| **Tools it adds** | `calendar_events`, `calendar_free`, `add_event`, `edit_event`, `delete_event` |
+| **Tools it adds** | `calendar`, `add_event`, `edit_event`, `delete_event` |
 | **Needs setting up** | Yes: your calendar's address, login and app password |
 | **Works by itself in the background** | No, only when you ask |
 | **Sends email by itself** | No, and it never invites anyone |
@@ -67,8 +67,8 @@ On a computer, install the extra package once (see [the library page](../README.
 
 | Tool | What it does |
 |---|---|
-| `calendar_events` | Your events for up to a year, past or future, repeating ones included. Add a search word (like "birthday") to see only matching events. Each line ends with the event's ID, which the other tools use |
-| `calendar_free` | Free times on weekdays inside your working hours, for up to 14 days. Every calendar you use counts as busy, except events marked "free" |
+| `calendar` with `action="events"` | Your events for up to a year, past or future, repeating ones included. Add a search word (like "birthday") to see only matching events. Each line ends with the event's ID, which the other tools use |
+| `calendar` with `action="free"` | Free times on weekdays inside your working hours, for up to 14 days. Every calendar you use counts as busy, except events marked "free" |
 | `add_event` | Adds an event starting within the next year, from 5 minutes up to a year long. All-day events too, over one or more days (a trip, a holiday, a festival). With several calendars and none named, the AI asks you which one |
 | `edit_event` | Changes the title, time, length, place or notes, or makes it an all-day event. Only what you ask for changes; a new start time keeps the same length, and an all-day event stays all-day when moved |
 | `delete_event` | Shows you the event first and asks. It deletes only after you say yes. A repeating event is deleted with all its dates |

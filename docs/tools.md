@@ -9,17 +9,9 @@ You don't call these yourself: you ask in plain words, and your AI app picks the
 
 | Tool | What it does | Changes anything? |
 |---|---|---|
-| `accounts` | Shows the mailboxes this app may use, each one's mode and special folders, which ones have a signature, the add-ons that are on, update notices and the allowed-recipients list | No |
-| `folders` | Lists folders with message and unread counts, and sizes if asked | No |
-| `emails` | Lists emails in one folder, with filters | No |
-| `search` | Searches every folder (or one), with full text for keyword searches | No |
-| `thread` | Shows a whole conversation, oldest first | No |
-| `attachment` | Opens an attachment: images, PDFs (as text), text files | No |
-| `contacts` | Finds people you email, ranked by how often | No |
-| `contact` | Shows one person: how often and when you last emailed | No |
-| `templates` | Lists your saved templates | No |
-| `template` | Shows one template and its placeholders | No |
-| `scheduled` | Lists emails waiting to be sent later | No |
+| `view` | Reads your mail. One tool with seven actions (below): `accounts`, `folders`, `emails`, `search`, `thread`, `attachment`, `scheduled` | No |
+| `contacts` | Finds people you email, ranked by how often. With an exact address: one person, how often and when you last emailed | No |
+| `templates` | Lists your saved templates. With a name or number: one template and its placeholders | No |
 | `draft` | Creates, edits or deletes a draft | Only your Drafts folder |
 | `action` | Archive, move, trash, read or unread, pin, spam, unsubscribe link | Yes, but nothing is sent |
 | `send_email` | **Sends** a draft now | **Sends email** |
@@ -29,6 +21,20 @@ You don't call these yourself: you ask in plain words, and your AI app picks the
 | `change_setting` | Changes one of six settings, only when you ask | Yes, and it tells you what changed |
 
 ## Reading
+
+The `view` tool does all the reading. Its `action` says what to show:
+
+| Action | What it shows |
+|---|---|
+| `accounts` | The mailboxes this app may use, each one's mode and special folders, which ones have a signature, the add-ons that are on, update notices and the allowed-recipients list |
+| `folders` | Folders with message and unread counts, and sizes if asked |
+| `emails` | Emails in one folder, with filters |
+| `search` | Every folder (or one), with full text for keyword searches |
+| `thread` | A whole conversation, oldest first |
+| `attachment` | An attachment: images, PDFs (as text), text files |
+| `scheduled` | Emails waiting to be sent later |
+
+Before version 0.20.0 each of these was its own tool (`accounts`, `folders`, `emails`, `search`, `thread`, `attachment`, `scheduled`), and `contact` and `template` were tools too. They answer the same as before.
 
 **emails** takes a folder (Inbox by default) and a Gmail-style filter. You can combine:
 
@@ -42,7 +48,7 @@ You don't call these yourself: you ask in plain words, and your AI app picks the
 | `budget "next week"` | Words anywhere in the email |
 | `-from:newsletter` | A minus sign excludes |
 
-*"Show my unread emails from this week that have attachments"* becomes `emails(filter="is:unread newer_than:7d has:attachment")`.
+*"Show my unread emails from this week that have attachments"* becomes `view(action="emails", filter="is:unread newer_than:7d has:attachment")`.
 
 **search** looks in every folder of the default mailbox except Trash and Spam (`scope="all"` for every mailbox). With keywords it returns the 20 newest matches *with* their text, which is good for questions like *"what did the landlord say about the deposit?"*. With only a filter it returns a paged list. `scope` limits it to one folder, to one mailbox (its address or name), or to `all` (every mailbox this app may use).
 
@@ -72,14 +78,13 @@ You don't call these yourself: you ask in plain words, and your AI app picks the
 
 ## Add-on tools
 
-Each add-on you turn on brings its own tools. They follow the same rules as the ones above: they see only the mailboxes your AI app may use, a read-only mailbox stays read-only, and none of them sends email except Out of office, whose whole job is sending. `accounts` lists the add-ons that are on.
+Each add-on you turn on brings its own tools. They follow the same rules as the ones above: they see only the mailboxes your AI app may use, a read-only mailbox stays read-only, and none of them sends email except Out of office, whose whole job is sending. `view` (action `accounts`) lists the add-ons that are on.
 
 These come with the server, all off until you turn them on in the settings page's **Add-ons** tab ([how](../src/selfhost_remote_mail_mcp/library/README.md#turn-one-on-and-set-it-up)):
 
 | Tool | Add-on | What it does | Changes anything? |
 |---|---|---|---|
-| `calendar_events` | [Calendar](../src/selfhost_remote_mail_mcp/library/caldav/README.md) | Your events for up to a year, with an optional search word, each with an ID | No |
-| `calendar_free` | Calendar | Free times in your working hours for up to 14 days | No |
+| `calendar` | [Calendar](../src/selfhost_remote_mail_mcp/library/caldav/README.md) | `action="events"`: your events for up to a year, with an optional search word, each with an ID. `action="free"`: free times in your working hours for up to 14 days | No |
 | `add_event` | Calendar | Adds an event, up to a year long or all-day over several days; with several calendars, asks you which one | Your calendar |
 | `edit_event` | Calendar | Changes an event's title, time, length, place or notes, or makes it all-day | Your calendar |
 | `delete_event` | Calendar | Shows you the event, asks, and deletes only after your yes | **Deletes** a calendar event |
@@ -123,9 +128,9 @@ The AI always tells you what it changed, and the settings page lists every chang
 
 - **Only `serve` sends scheduled emails.** On option 1, that's the server `setup` runs in the background, so scheduled emails go out while your computer is on.
 - **Change the time** by scheduling again. **Cancel** with `cancel=true`. The draft stays.
-- **Late:** if the server was down and an email is more than 2 hours late, it is **held**, not sent, and `scheduled` shows why. Schedule it again or send it now.
+- **Late:** if the server was down and an email is more than 2 hours late, it is **held**, not sent, and the scheduled list (`view`) shows why. Schedule it again or send it now.
 - **Failure:** if sending fails (limit reached, mail server error), the email is held with the reason. It is not retried over and over.
-- **Edited in another mail app?** Some apps drop the hidden send time when you edit a draft. Then it isn't sent, and `scheduled` won't list it.
+- **Edited in another mail app?** Some apps drop the hidden send time when you edit a draft. Then it isn't sent, and the scheduled list won't show it.
 
 **Limits and checks** for both tools: `SEND_DAILY_LIMIT` (40 a day per mailbox), `SEND_MINUTE_LIMIT` (3 a minute in total), and `SEND_ALLOWED_RECIPIENTS` if you set it. Scheduled emails that hit the per-minute limit wait for the next minute. In read-only mode (`MAIL_READ_ONLY=on`) both tools refuse.
 
@@ -153,9 +158,9 @@ The server explains every refusal in plain words. Your AI app usually passes it 
 With more than one mailbox ([mailboxes.md](mailboxes.md)):
 
 - **The default mailbox** (picked with **Make default** on the settings page, else the first one) has plain folder names; other mailboxes' folders start with their address, like `you@gmail.com:INBOX`. IDs follow the same rule, so every tool knows which mailbox an email is in.
-- **`account`** (on `folders` and `draft`) and **`scope`** (on `search`) take a mailbox's address *or its name*: `account="Work"`, `scope="Personal"`, `scope="all"`.
-- **`emails`** takes a mailbox address alone for its Inbox: `emails(folder="you@gmail.com")`.
+- **`account`** (on `view` for folders, and on `draft`) and **`scope`** (on `view` for search) take a mailbox's address *or its name*: `account="Work"`, `scope="Personal"`, `scope="all"`.
+- **`emails`** takes a mailbox address alone for its Inbox: `view(action="emails", folder="you@gmail.com")`.
 - **Replies and forwards** are drafted in the email's own mailbox (or the first that may draft, if that one is read only). **New emails** go to the default mailbox unless `account` says otherwise.
-- **`scheduled`** lists scheduled emails from every mailbox that may send.
+- **`scheduled`** (an action of `view`) lists scheduled emails from every mailbox that may send.
 - **Contacts** come from every mailbox the app may use.
 - Each mailbox's **mode** is checked on every change: read-only mailboxes refuse changes, draft-only ones refuse sending.

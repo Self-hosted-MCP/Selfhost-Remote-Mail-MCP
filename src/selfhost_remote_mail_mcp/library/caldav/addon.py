@@ -115,7 +115,7 @@ def setup(api):
         from caldav.lib import error
         uid = event_id.strip()
         if not uid:
-            raise api.ToolError("event_id: copy it from calendar_events.")
+            raise api.ToolError("event_id: copy it from calendar.")
         for cal in reading():
             try:
                 return cal.get_event_by_uid(uid), name_of(cal)
@@ -124,7 +124,7 @@ def setup(api):
             except Exception as exc:
                 raise api.ToolError(f"The calendar {name_of(cal)!r} couldn't be read ({type(exc).__name__}). "
                                     + where()) from None
-        raise api.ToolError(f"No event with the ID {uid[:80]!r}. Check it with calendar_events.")
+        raise api.ToolError(f"No event with the ID {uid[:80]!r}. Check it with calendar.")
 
     def look(obj) -> tuple:
         """The event's main part, whether it repeats, and whether it has guests (changing those would email them)."""
@@ -269,7 +269,6 @@ def setup(api):
 
     api.on_test(test)
 
-    @api.tool(api.READ)
     def calendar_events(start_date: str = "", days: int = 7, search: str = "") -> str:
         """The user's calendar events from start_date (YYYY-MM-DD, default today, past dates work too) for `days`
         days (1 to 366), repeating events included. `search` keeps only events whose title or place contains
@@ -289,7 +288,6 @@ def setup(api):
             lines.append(f"(first 100 of {len(found)} events: use fewer days or a search word to see the rest)")
         return "\n".join(lines) + zone_note(tz)
 
-    @api.tool(api.READ)
     def calendar_free(start_date: str = "", days: int = 5, minutes: int = 30) -> str:
         """Free times in the user's working hours on weekdays (all calendars read count as busy), from start_date (default today) for `days` days
         (1 to 14), each at least `minutes` long (15 to 480). One line per day. Changes nothing."""
@@ -317,6 +315,22 @@ def setup(api):
                 slots.append((cursor, hi))
             lines.append(f"{day:%a %d %b}: " + (", ".join(f"{x:%H:%M}-{y:%H:%M}" for x, y in slots) or "no free time"))
         return ("\n".join(lines) or "No weekdays in that range.") + zone_note(tz)
+
+    @api.tool(api.READ)
+    def calendar(action: str = "events", start_date: str = "", days: int = 0, search: str = "",
+                 minutes: int = 30) -> str:
+        """The user's calendar. Changes nothing. action="events": the events from start_date (YYYY-MM-DD, default
+        today, past dates work too) for `days` days (1 to 366, default 7), repeating events included. `search`
+        keeps only events whose title or place contains that text (any case), e.g. "birthday" with days=366 for a
+        whole year in one call. One line each, ending with the event's ID for edit_event and delete_event.
+        action="free": free times in the user's working hours on weekdays (all calendars read count as busy), from
+        start_date (default today) for `days` days (1 to 14, default 5), each at least `minutes` long (15 to 480).
+        One line per day."""
+        if action == "events":
+            return calendar_events(start_date, days or 7, search)
+        if action == "free":
+            return calendar_free(start_date, days or 5, minutes)
+        raise api.ToolError('action must be "events" or "free".')
 
     @api.tool(api.WRITE)
     def add_event(title: str, start: str, minutes: int = 60, location: str = "", details: str = "",
@@ -368,7 +382,7 @@ def setup(api):
     def edit_event(event_id: str, title: str = "", start: str = "", minutes: int = 0, location: str = "",
                    details: str = "", days: int = 0) -> str:
         """Change an event in the user's calendar. Only when the user asked for it. event_id: from
-        calendar_events. Only what you pass changes; empty or 0 leaves it as it is. start: ISO time with the UTC
+        calendar. Only what you pass changes; empty or 0 leaves it as it is. start: ISO time with the UTC
         offset, e.g. '2026-10-20T15:00:00+01:00'; without minutes the length stays the same. minutes: 5 up to a
         year. days: makes it an all-day event of that many days (1 to 366); an all-day event stays all-day when
         moved (start as YYYY-MM-DD) unless minutes gives it a time. details replaces the notes. Repeating events
@@ -437,7 +451,7 @@ def setup(api):
     @api.tool(api.DELETE)
     def delete_event(event_id: str, confirm: bool = False) -> str:
         """Delete an event from the user's calendar. Only when the user asked for it. event_id: from
-        calendar_events. Always double check: call first without confirm, show the user the event in the answer
+        calendar. Always double check: call first without confirm, show the user the event in the answer
         and ask them; only after they said yes, call again with confirm=true. A repeating event is deleted with all
         its dates. Events with guests are refused: the user deletes those in their calendar app."""
         tz = zone()

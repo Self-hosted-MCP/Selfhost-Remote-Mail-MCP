@@ -132,7 +132,7 @@ On **Claude Desktop**, option 1 takes one click: [download the extension](https:
 
 **Updates, if you want them.** Get told when there's a new release, or let it update itself, official releases only. See [docs/updates.md](docs/updates.md).
 
-All 18 tools, with examples: [docs/tools.md](docs/tools.md).
+All 10 tools, with examples: [docs/tools.md](docs/tools.md).
 
 ## Add-ons
 

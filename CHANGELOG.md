@@ -2,6 +2,16 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org).
 
+## 0.20.0 (2026-12-03)
+
+Fewer, shorter tools, so your AI app spends fewer tokens on the tool list: 15 tools where there were 24 (calendar and phishing-alert add-ons on), and about 20% less text.
+
+- **Breaking: tool names changed.** One new tool, `view`, does all the reading. Its `action` is one of `accounts`, `folders`, `emails`, `search`, `thread`, `attachment` or `scheduled`, which were seven tools before. `contacts` now also shows one person (`email=`), in place of `contact`. `templates` now also shows one template (`ref=`), in place of `template`. Each action answers the same as the old tool did. New chats pick the new tools up by themselves. If you allowed tools one by one in your AI app, or wrote your own instructions that name the old tools, update them: see [docs/tools.md](docs/tools.md).
+- **Breaking, calendar add-on:** `calendar_events` and `calendar_free` are now one tool, `calendar`, with `action="events"` or `action="free"`. `add_event`, `edit_event` and `delete_event` stay as they are.
+- Nothing changes for sending: `send_email` and `schedule_send` are still the only two tools that send, and still separate, so "Always ask" works as before.
+- Shorter tool descriptions: `draft`, `emails`, `search` and `schedule_send` said some things twice. The rules are all still there, once.
+- `thread` and `attachment` take the ID as `id` in `view` (`thread` used `message_id` before).
+
 ## 0.19.9 (2026-11-09)
 
 - Calendar add-on: an event that runs into another year now shows the year in the answer, like "Fri 20 Nov 2026 to Sat 20 Nov 2027, all day", so a year-long event can't read as one day.

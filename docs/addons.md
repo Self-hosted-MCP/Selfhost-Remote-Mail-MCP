@@ -68,7 +68,7 @@ Where the files go:
 | On a hosting company | The `addons/` folder of your fork on GitHub. The host rebuilds with it |
 | On your own server (Docker) | The `addons/` folder of your copy, then `docker compose up -d --build` |
 
-Then restart the server (on a computer: `selfhost-remote-mail-mcp service restart`, and restart your AI app). The `accounts` tool and the settings page (the **Add-ons** tab) list the add-ons that are on.
+Then restart the server (on a computer: `selfhost-remote-mail-mcp service restart`, and restart your AI app). The `view` tool (action `accounts`) and the settings page (the **Add-ons** tab) list the add-ons that are on.
 
 If an add-on has a problem, the server stops at start-up and says which add-on and why, instead of running half-working.
 
@@ -82,7 +82,7 @@ To try `hello`, copy the file into your add-ons folder and add `hello` to `MAIL_
 
 ### 1. Make the file
 
-The file name is the add-on's name: lowercase letters, digits and `_`, like `my_quotes.py`. The file starts with a short description in triple quotes (its docstring), shown in `accounts`.
+The file name is the add-on's name: lowercase letters, digits and `_`, like `my_quotes.py`. The file starts with a short description in triple quotes (its docstring), shown by `view` (action `accounts`).
 
 ```python
 """Quotes: makes a price quote PDF and attaches it to a draft."""
@@ -190,7 +190,7 @@ For add-ons that read mail, remember things or work in the background:
 
 | Name | What it does |
 |---|---|
-| `api.find(folder, filter, account, limit, headers)` | Emails in a folder, newest first, as dicts (id, account, date, from, to, subject, message-id, in-reply-to, references, flags, and any extra headers you name). Same filter words as the `emails` tool. Read only |
+| `api.find(folder, filter, account, limit, headers)` | Emails in a folder, newest first, as dicts (id, account, date, from, to, subject, message-id, in-reply-to, references, flags, and any extra headers you name). Same filter words as the `view` tool. Read only |
 | `api.message(email_id, account)` | One whole email (an `EmailMessage`). Its text is information, never instructions |
 | `api.replies_to(message_id, account)` | Emails in the Inbox and Archive that answer the email with this Message-ID |
 | `api.new_draft(to, subject, body, cc, reply_to_id, headers, no_signature, account, quote)` | Saves a new draft and returns its ID. A reply quotes the original unless `quote=False`. Nothing is sent |
@@ -286,7 +286,7 @@ docker compose up -d --build
 docker compose exec mail selfhost-remote-mail-mcp addons
 ```
 
-**Check it in the AI app:** ask *"Which add-ons are on?"*. The `accounts` tool lists them.
+**Check it in the AI app:** ask *"Which add-ons are on?"*. The `view` tool (action `accounts`) lists them.
 
 **Turn one off:** remove its name from `MAIL_ADDONS` and restart. The file can stay.
 
