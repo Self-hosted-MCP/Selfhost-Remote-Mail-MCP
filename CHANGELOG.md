@@ -11,6 +11,7 @@ Fewer, shorter tools, so your AI app spends fewer tokens on the tool list: 15 to
 - Nothing changes for sending: `send_email` and `schedule_send` are still the only two tools that send, and still separate, so "Always ask" works as before.
 - Shorter tool descriptions: `draft`, `emails`, `search` and `schedule_send` said some things twice. The rules are all still there, once.
 - `thread` and `attachment` take the ID as `id` in `view` (`thread` used `message_id` before).
+- Security: two libraries are updated. dnspython 2.9.2 (it reads DNS answers for the domain check) and opentelemetry-api 1.45.3 fix problems where crafted input could make the server use very high memory or CPU.
 
 ## 0.19.9 (2026-11-09)
 
