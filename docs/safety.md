@@ -84,7 +84,7 @@ flowchart TD
 **When a limit is reached:**
 
 - **Sending now:** the AI gets a clear message ("Daily send limit reached for you@example.com (40 a day)") and tells you. The draft stays in Drafts.
-- **Scheduled emails:** over the per-minute limit, they wait for the next minute and go out then. Over the daily limit, they're **held** with the reason, and the `scheduled` tool shows it. They're never retried over and over.
+- **Scheduled emails:** over the per-minute limit, they wait for the next minute and go out then. Over the daily limit, they're **held** with the reason, and the scheduled list (the `view` tool) shows it. They're never retried over and over.
 
 **Two more protections that sit next to the limits:**
 
@@ -105,7 +105,7 @@ flowchart TD
 
 ## Scheduled send
 
-When you approve `schedule_send`, you approve sending **later, without another question**. The checks still run at send time: limits, allowed recipients, one send at a time, never the same email twice. Anything unusual is **held** instead of sent, with the reason shown by the `scheduled` tool:
+When you approve `schedule_send`, you approve sending **later, without another question**. The checks still run at send time: limits, allowed recipients, one send at a time, never the same email twice. Anything unusual is **held** instead of sent, with the reason shown in the scheduled list (the `view` tool):
 
 - the server was down and the email is more than 2 hours late,
 - the saved time can't be read,

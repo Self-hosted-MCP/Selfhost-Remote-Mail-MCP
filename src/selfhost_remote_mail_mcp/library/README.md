@@ -81,7 +81,7 @@ In your AI app you can set each tool to "Always ask" (in Claude: **Settings → 
 | `add_event`, `edit_event` | Calendar | Changes your real calendar |
 | `make_invoice` | Invoices | Uses up the next number |
 
-Tools that only look, like `calendar_events` or `check_email`, can stay on "Always allow".
+Tools that only look, like `calendar` or `check_email`, can stay on "Always allow".
 
 ## If an add-on doesn't show up
 

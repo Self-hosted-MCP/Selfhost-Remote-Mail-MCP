@@ -125,11 +125,11 @@ def test_events_search_a_whole_year(cal):
     later = day + dt.timedelta(days=200)
     calendars[1].items.append(FakeEvent(summary="Ana's Birthday", dtstart=later, dtend=later + dt.timedelta(days=1)))
     calendars[1].items[-1].calendar = calendars[1]
-    out = tool("calendar_events", start_date=day.isoformat(), days=366, search="BIRTHDAY")
+    out = tool("calendar", action="events", start_date=day.isoformat(), days=366, search="BIRTHDAY")
     assert "Ana's Birthday" in out and "Piano" not in out and "Lunch" not in out
-    assert "No events matching 'dentist'" in tool("calendar_events", start_date=day.isoformat(), days=366, search="dentist")
-    assert "Ana's Birthday" not in tool("calendar_events", start_date=day.isoformat(), days=31)   # outside the dates
-    assert "Zoom" in tool("calendar_events", start_date=day.isoformat(), days=1, search="zoom")    # the place counts too
+    assert "No events matching 'dentist'" in tool("calendar", action="events", start_date=day.isoformat(), days=366, search="dentist")
+    assert "Ana's Birthday" not in tool("calendar", action="events", start_date=day.isoformat(), days=31)   # outside the dates
+    assert "Zoom" in tool("calendar", action="events", start_date=day.isoformat(), days=1, search="zoom")    # the place counts too
 
 
 def test_events_say_when_the_list_is_cut(cal):
@@ -139,16 +139,16 @@ def test_events_say_when_the_list_is_cut(cal):
         calendars[0].items.append(FakeEvent(summary=f"Standup {n}", dtstart=dt.datetime.combine(day, dt.time(6), tz)
                                             + dt.timedelta(minutes=n), dtend=dt.datetime.combine(day, dt.time(7), tz)))
         calendars[0].items[-1].calendar = calendars[0]
-    assert "(first 100 of 111 events" in tool("calendar_events", start_date=day.isoformat(), days=1)
+    assert "(first 100 of 111 events" in tool("calendar", action="events", start_date=day.isoformat(), days=1)
 
 
 def test_events_free_times_and_adding(cal, monkeypatch):
     day, calendars = cal
-    out = tool("calendar_events", start_date=day.isoformat(), days=1)
+    out = tool("calendar", action="events", start_date=day.isoformat(), days=1)
     assert "10:00-11:00 · Call with Sam · Zoom · [Work] · id: uid-call" in out and "Lunch" in out and "Cancelled" not in out
     assert "17:00-18:00 · Piano · [Home] · id: uid-piano" in out   # empty means every calendar
     assert out.endswith("(times in UTC)")
-    free = tool("calendar_free", start_date=day.isoformat(), days=1, minutes=30)
+    free = tool("calendar", action="free", start_date=day.isoformat(), days=1, minutes=30)
     assert free.startswith(f"{day:%a %d %b}: 09:00-10:00, 11:00-13:00, 14:00-17:00")   # the free holiday doesn't block
     start = f"{day.isoformat()}T15:00:00+00:00"
     with pytest.raises(server.ToolError, match="Which calendar\\? Ask the user.*Work, Home"):
@@ -162,13 +162,13 @@ def test_events_free_times_and_adding(cal, monkeypatch):
     assert tool("add_event", title="Gym", start=f"{day.isoformat()}T18:00:00+00:00", calendar="Home").startswith("Added to Home:")
     assert calendars[1].added
     monkeypatch.setenv("CALDAV_CALENDAR", "Home")   # only some calendars: no labels, the only one gets new events
-    out = tool("calendar_events", start_date=day.isoformat(), days=1)
+    out = tool("calendar", action="events", start_date=day.isoformat(), days=1)
     assert "Piano" in out and "Lunch" not in out and "[Home]" not in out
     assert tool("add_event", title="Run", start=f"{day.isoformat()}T07:00:00+00:00").startswith("Added to Home:")
     with pytest.raises(server.ToolError, match="no calendar called 'Work'"):
         tool("add_event", title="Run", start=f"{day.isoformat()}T07:00:00+00:00", calendar="Work")
     monkeypatch.setenv("CALDAV_CALENDAR", "Work, Home")
-    assert "Piano" in tool("calendar_events", start_date=day.isoformat(), days=1)
+    assert "Piano" in tool("calendar", action="events", start_date=day.isoformat(), days=1)
 
 
 def test_edit_event(cal, monkeypatch):
@@ -237,7 +237,7 @@ def test_delete_event_is_double_checked(cal):
     assert out.startswith("Not deleted yet.") and "17:00-18:00 · Piano in Home" in out and "confirm=true" in out
     assert not piano.deleted
     assert tool("delete_event", event_id="uid-piano", confirm=True).startswith("Deleted: ")
-    assert piano.deleted and "Piano" not in tool("calendar_events", start_date=day.isoformat(), days=1)
+    assert piano.deleted and "Piano" not in tool("calendar", action="events", start_date=day.isoformat(), days=1)
     assert "every date it repeats" in tool("delete_event", event_id="uid-yoga")
     with pytest.raises(server.ToolError, match="has guests"):
         tool("delete_event", event_id="uid-board", confirm=True)
@@ -264,18 +264,18 @@ def test_calendar_errors_are_one_clear_line(cal, monkeypatch):
         tool("add_event", title="x", start="2099-01-01T10:00:00+00:00")
     monkeypatch.setenv("CALDAV_PASSWORD", "wrong")
     with pytest.raises(server.ToolError, match="login failed"):
-        tool("calendar_events")
+        tool("calendar", action="events")
     monkeypatch.setenv("CALDAV_PASSWORD", "app-pass")
     monkeypatch.setenv("CALDAV_CALENDAR", "Nope")
     with pytest.raises(server.ToolError, match="no calendar called"):
-        tool("calendar_events")
+        tool("calendar", action="events")
     monkeypatch.setenv("CALDAV_CALENDAR", "Work, Nope")
     with pytest.raises(server.ToolError, match="no calendar called 'Nope'"):
-        tool("calendar_events")
+        tool("calendar", action="events")
     monkeypatch.setenv("CALDAV_CALENDAR", "")
     monkeypatch.setenv("CALDAV_WORK_HOURS", "18-09")
     with pytest.raises(server.ToolError, match="before the end"):
-        tool("calendar_free", start_date=day.isoformat())
+        tool("calendar", action="free", start_date=day.isoformat())
 
 
 # ---------------------------------------------------------------- webhooks
@@ -411,7 +411,7 @@ def test_a_bad_time_zone_never_half_adds_an_event(cal, monkeypatch):
 
 
 def test_free_times_never_in_the_past(cal):
-    out = tool("calendar_free", start_date="2020-01-06", days=1)
+    out = tool("calendar", action="free", start_date="2020-01-06", days=1)
     assert "2020" not in out and "Jan" not in out.split(":")[0] or "No weekdays" in out
 
 

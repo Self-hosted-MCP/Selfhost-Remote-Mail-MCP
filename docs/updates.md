@@ -16,7 +16,7 @@ UPDATE_CHECK=on
 The server then asks GitHub once a day which release is newest. That request carries no information about you: no login, no address, no usage. When there's something new:
 
 - the **settings page** shows "Update available: vX.Y.Z" with a link to what's new,
-- the **`accounts` tool** tells your AI app, so it can mention it to you.
+- the **`view` tool** (action `accounts`) tells your AI app, so it can mention it to you.
 
 The settings page always shows your version and the latest changes under **About this server → What's new**, whether checks are on or not. The full history is in [CHANGELOG.md](../CHANGELOG.md).
 
