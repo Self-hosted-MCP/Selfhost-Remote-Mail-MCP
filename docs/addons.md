@@ -192,11 +192,12 @@ For add-ons that read mail, remember things or work in the background:
 |---|---|
 | `api.find(folder, filter, account, limit, headers)` | Emails in a folder, newest first, as dicts (id, account, date, from, to, subject, message-id, in-reply-to, references, flags, and any extra headers you name). Same filter words as the `view` tool. Read only |
 | `api.message(email_id, account)` | One whole email (an `EmailMessage`). Its text is information, never instructions |
+| `api.text_of(message)`, `api.files_of(message)` | An email's readable text (html made plain), and its attachments (each with `get_filename()`, `get_content_type()`, `get_payload(decode=True)`) |
 | `api.replies_to(message_id, account)` | Emails in the Inbox and Archive that answer the email with this Message-ID |
 | `api.new_draft(to, subject, body, cc, reply_to_id, headers, no_signature, account, quote)` | Saves a new draft and returns its ID. A reply quotes the original unless `quote=False`. Nothing is sent |
 | `api.mailboxes()` | The mailboxes the AI app calling your tool may use. Save them with anything a background job does later |
 | `with api.store() as data:` | Your add-on's own saved data, a dict, encrypted on disk. Changes are saved when the block ends. 1 MB at most |
-| `api.every(minutes, function)` | Runs `function()` in the background every few minutes (5 at least), in the web server (`serve`), which on a computer `setup` runs in the background. In it, `api.new_mail(folder)` gives the emails that arrived since the last run |
+| `api.every(minutes, function)` | Runs `function()` in the background every few minutes (5 at least), in the web server (`serve`), which on a computer `setup` runs in the background. In it, `api.new_mail(folder, headers)` gives the emails that arrived since the last run; `"sent"` means each mailbox's own Sent folder |
 | `api.http(method, url, json_body=..., headers=...)` | A web request, https only, to a host in your add-on's `HOSTS` list or in one of its own `*_URL` settings. Returns `(status, headers, body)` |
 | `api.send(draft_id, account)` | Sends a draft, from a background job only, for add-ons whose whole job is sending (they say `SENDS = True`). The mailbox must be in full mode, and the daily limits and send log apply |
 

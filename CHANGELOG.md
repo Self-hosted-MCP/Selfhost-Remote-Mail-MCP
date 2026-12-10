@@ -2,6 +2,18 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org).
 
+## 0.21.0 (2026-12-10)
+
+Webhooks add-on: richer messages for automations that track replies and bounces. Everything new is off until you turn it on, and with the old settings a receiver gets the same as before plus one field, `kind`.
+
+- Every message now says what kind of email it is: `message`, `reply`, `automatic` (out-of-office answers, newsletters and other robot mail) or `bounce` (a delivery report). Read from the headers only, never the text.
+- New setting **Include the email itself** (off by default): adds the text (at most 20,000 characters), the part a reply adds, the other people it went to, attachment names and sizes, and for a bounce the address that failed and whether it will never work. It's read when the message goes out, so the waiting list never keeps email text.
+- New setting **Also for sent mail** (off by default): an `email.sent` message for each email in your Sent folders.
+- New setting **Only these kinds**, and an optional second receiver with its own secret, mailboxes, kinds and waiting list, so one being down never holds up the other.
+- The same email in the same mailbox now always gets the same `webhook-id`, so receivers can skip repeats.
+- Fixes: the mailbox filter ignores upper and lower case; the delivered count only counts messages that really left the list; the last problem names the receiver.
+- Add-on toolbox: `api.text_of()`, `api.files_of()`, and `api.new_mail("sent")` for each mailbox's own Sent folder.
+
 ## 0.20.0 (2026-12-03)
 
 Fewer, shorter tools, so your AI app spends fewer tokens on the tool list: 15 tools where there were 24 (calendar and phishing-alert add-ons on), and about 20% less text.
