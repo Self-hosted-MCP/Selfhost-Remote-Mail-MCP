@@ -449,3 +449,176 @@ def test_the_test_connection_button(cal, hook, monkeypatch):
     from selfhost_remote_mail_mcp import pages
     row = {"name": "caldav", "about": "", "on": True, "library": True, "in_settings": False, "testable": True}
     assert "Test connection" in pages.addon_setup("t", row, [], None)
+
+
+# ---------------------------------------------------------------- webhooks: kinds, the email itself, sent mail, a second receiver
+
+def put(mailbox, msg, folder="INBOX"):
+    with FakeIMAP.lock:
+        uid = FakeIMAP.next_uid
+        FakeIMAP.next_uid += 1
+    mailbox[folder][uid] = msg.as_bytes()
+
+
+def mail(subject="Hello", sender="Sam <sam@shop.test>", to="me@example.com", body="Hi there", **headers):
+    import email.message
+    msg = email.message.EmailMessage()
+    msg["From"], msg["To"], msg["Subject"] = sender, to, subject
+    msg["Date"], msg["Message-ID"] = formatdate(localtime=True), f"<w{time.time_ns()}@shop.test>"
+    for name, value in headers.items():
+        msg[name.replace("_", "-")] = value
+    msg.set_content(body)
+    return msg
+
+
+def bounce(failed="gone@shop.test", status="5.1.1", action="failed"):
+    """A delivery report (RFC 3464) the way mail servers send one."""
+    from email.mime.multipart import MIMEMultipart
+    from email.mime.text import MIMEText
+    from email.mime.message import MIMEMessage
+    from email.message import Message
+    outer = MIMEMultipart("report", report_type="delivery-status")
+    outer["From"], outer["To"] = "Mail Delivery System <mailer-daemon@mx.example.com>", "me@example.com"
+    outer["Subject"], outer["Date"] = "Undelivered Mail Returned to Sender", formatdate(localtime=True)
+    outer["Message-ID"] = f"<b{time.time_ns()}@mx.example.com>"
+    outer.attach(MIMEText(f"Your message to {failed} could not be delivered."))
+    per_msg, per_rcpt = Message(), Message()
+    per_msg["Reporting-MTA"] = "dns; mx.example.com"
+    per_rcpt["Final-Recipient"], per_rcpt["Action"], per_rcpt["Status"] = f"rfc822; {failed}", action, status
+    report = MIMEMultipart("delivery-status")
+    report.set_payload([per_msg, per_rcpt])
+    report.set_type("message/delivery-status")
+    outer.attach(report)
+    outer.attach(MIMEMessage(mail(subject="My proposal", sender="me@example.com", to=failed)))
+    return outer
+
+
+def events(sent):
+    return [json.loads(r.data) for r in sent]
+
+
+def test_webhook_kinds_come_from_headers_and_the_email_stays_out_by_default(mailbox, hook):
+    run, sent, _ = hook
+    run()
+    put(mailbox, mail(subject="Quote"))
+    put(mailbox, mail(subject="Re: Quote", In_Reply_To="<a@example.com>"))
+    put(mailbox, mail(subject="Out of office", Auto_Submitted="auto-replied"))
+    put(mailbox, bounce())
+    run()
+    got = events(sent)
+    assert [e["kind"] for e in got] == ["message", "reply", "automatic", "bounce"]
+    assert all("text" not in e and "to" not in e and "bounce" not in e for e in got)
+    assert all(e["type"] == "email.received" for e in got)
+
+
+def test_webhook_details_add_the_text_people_files_and_bounce(mailbox, hook, monkeypatch):
+    run, sent, _ = hook
+    monkeypatch.setenv("WEBHOOKS_DETAILS", "on")
+    run()
+    reply = mail(subject="Re: Quote", to="me@example.com, Ana <ana@shop.test>", In_Reply_To="<a@example.com>",
+                 body="Yes, let's talk.\n\nOn Mon, 1 Jan 2026, Me wrote:\n> the quote\n")
+    reply.add_attachment(b"%PDF-1.4 x", maintype="application", subtype="pdf", filename="brief.pdf")
+    put(mailbox, reply)
+    put(mailbox, bounce(failed="gone@shop.test"))
+    put(mailbox, bounce(failed="full@shop.test", status="4.2.2", action="delayed"))
+    run()
+    r, hard, soft = events(sent)
+    assert r["to"] == ["me@example.com", "ana@shop.test"] and r["in_reply_to"] == "<a@example.com>"
+    assert r["new_text"] == "Yes, let's talk." and "the quote" in r["text"] and r["text_cut"] is False
+    assert r["attachments"] == [{"name": "brief.pdf", "type": "application/pdf", "size": 10}]
+    assert hard["bounce"] == [{"address": "gone@shop.test", "action": "failed", "status": "5.1.1", "hard": True}]
+    assert soft["bounce"][0]["hard"] is False and "full@shop.test" in soft["text"]
+
+
+def test_webhook_long_text_is_cut(mailbox, hook, monkeypatch):
+    run, sent, _ = hook
+    monkeypatch.setenv("WEBHOOKS_DETAILS", "on")
+    run()
+    put(mailbox, mail(body="x" * 30_000))
+    run()
+    e = events(sent)[-1]
+    assert len(e["text"]) == 20_000 and e["text_cut"] is True
+
+
+def test_webhook_sent_mail_only_when_turned_on(mailbox, hook, monkeypatch):
+    run, sent, _ = hook
+    run()
+    put(mailbox, mail(subject="Proposal", sender="me@example.com", to="client@shop.test"), "Sent")
+    run()
+    assert sent == []   # off by default
+    monkeypatch.setenv("WEBHOOKS_SENT", "on")
+    run()   # the first look at Sent only notes where to start
+    put(mailbox, mail(subject="Proposal 2", sender="me@example.com", to="client@shop.test"), "Sent")
+    run()
+    e = events(sent)[-1]
+    assert e["type"] == "email.sent" and e["kind"] == "sent" and e["folder"] == "Sent" and e["subject"] == "Proposal 2"
+
+
+def test_webhook_only_kinds_and_the_same_id_for_the_same_email(mailbox, hook, monkeypatch):
+    run, sent, _ = hook
+    monkeypatch.setenv("WEBHOOKS_ONLY", "reply, bounce")
+    run()
+    msg = mail(subject="Re: x", In_Reply_To="<a@example.com>")
+    put(mailbox, mail(subject="Newsletter"))
+    put(mailbox, msg)
+    put(mailbox, msg)   # the same email twice, for example copied into a second folder and back
+    run()
+    got = [(e["kind"], {k.lower(): v for k, v in r.header_items()}["webhook-id"]) for e, r in zip(events(sent), sent)]
+    assert [k for k, _ in got] == ["reply", "reply"] and got[0][1] == got[1][1]
+
+
+def test_webhook_second_receiver_has_its_own_filters_secret_and_queue(mailbox, hook, monkeypatch):
+    run, sent, answers = hook
+    monkeypatch.setenv("WEBHOOKS_SECOND_URL", "http://receiver:9000/in")
+    monkeypatch.setenv("WEBHOOKS_SECOND_SECRET", "t" * 32)
+    monkeypatch.setenv("WEBHOOKS_SECOND_ONLY", "bounce")
+    run()
+    put(mailbox, mail(subject="Hello"))
+    put(mailbox, bounce())
+    answers[:] = ["down"]   # the first receiver is down: the second still gets its message
+    run()
+    second = [r for r in sent if r.full_url.startswith("http://receiver")]
+    assert len(second) == 1 and json.loads(second[0].data)["kind"] == "bounce"
+    h = {k.lower(): v for k, v in second[0].header_items()}
+    mac = hmac.new(b"t" * 32, f"{h['webhook-id']}.{h['webhook-timestamp']}.".encode() + second[0].data, hashlib.sha256).digest()
+    assert h["webhook-signature"] == "v1," + base64.b64encode(mac).decode()
+    run()   # the first one is back: it gets both, in order, and the second gets nothing twice
+    first = [json.loads(r.data)["kind"] for r in sent if r.full_url.startswith("https://hooks")]
+    assert first[-2:] == ["message", "bounce"]
+    assert len([r for r in sent if r.full_url.startswith("http://receiver")]) == 1
+    assert "hooks.example.test and receiver: 3 delivered, 0 waiting." in tool("webhooks")
+
+
+def test_webhook_mailbox_filter_ignores_case(mailbox, hook, monkeypatch):
+    run, sent, _ = hook
+    monkeypatch.setenv("WEBHOOKS_MAILBOXES", "ME@Example.com")
+    run()
+    put(mailbox, mail())
+    run()
+    assert len(sent) == 1
+
+
+def test_webhook_queue_from_an_older_version_still_goes_out(mailbox, hook, monkeypatch):
+    run, sent, _ = hook
+    monkeypatch.setenv("WEBHOOKS_DETAILS", "on")
+    run()
+    with server.AddonAPI("webhooks").store() as data:
+        data["waiting"] = [{"id": "msg_old", "event": {"type": "email.received", "subject": "old"}, "first": time.time()}]
+    run()
+    assert events(sent)[-1] == {"type": "email.received", "subject": "old"}
+
+
+def test_new_part_keeps_only_what_the_reply_adds():
+    from selfhost_remote_mail_mcp.library.webhooks.addon import new_part
+    assert new_part("Sounds good.\n> old line\nThanks") == "Sounds good.\nThanks"
+    assert new_part("Great\n\n-----Original Message-----\nFrom: x") == "Great"
+    assert new_part("Ok\nOn Tue, 2 Jan 2026 at 10:00, Sam <sam@shop.test> wrote:\nold") == "Ok"
+
+
+def test_webhook_newsletters_are_automatic_not_replies(mailbox, hook):
+    run, sent, _ = hook
+    run()
+    put(mailbox, mail(subject="Re: our news", In_Reply_To="<n@shop.test>", List_Id="News <news.shop.test>"))
+    put(mailbox, mail(subject="Monthly update", Precedence="bulk"))
+    run()
+    assert [e["kind"] for e in events(sent)] == ["automatic", "automatic"]

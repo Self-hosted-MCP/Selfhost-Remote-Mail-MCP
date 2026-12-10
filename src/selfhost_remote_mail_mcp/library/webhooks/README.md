@@ -2,7 +2,7 @@
 
 Part of the [add-on library](../README.md), which lists every add-on. How add-ons work: [the add-ons guide](../../../../docs/addons.md).
 
-When new mail arrives, tells a web address of yours: who sent it, the subject and the date. Use it to start automations in Zapier, Make, n8n or your own app.
+When mail arrives (or leaves, if you want), tells a web address of yours: who sent it, the subject, the date and what kind of email it is (a new message, a reply, an automatic answer or a bounce). If you turn it on, also the email itself. Use it to start automations in Zapier, Make, n8n or your own app.
 
 | | |
 |---|---|
@@ -18,8 +18,9 @@ When new mail arrives, tells a web address of yours: who sent it, the subject an
 - **A log of who wrote.** Add a row to a Google Sheet or Notion for every new email: date, sender, subject.
 - **Team alerts.** Post "New email from Acme: Quote for October" to a Slack or Telegram channel.
 - **Starting a workflow.** When an email with "invoice" in the subject arrives, create a task in your to-do app.
+- **Tracking your own outreach.** Mark a contact as "replied" when a reply comes in, or as "bounced" when a delivery report names their address.
 
-The message never holds the email's text, so automations that need the text should ask your AI app, not the webhook.
+By default the message never holds the email's text. Turn on **Include the email itself** only for a receiver you run or trust.
 
 ## Turn it on
 
@@ -28,7 +29,7 @@ The message never holds the email's text, so automations that need the text shou
 3. **Open your settings page** and type your passphrase: `https://your-address/settings`, or on a computer `http://localhost:8765/settings`.
 4. **Open the Add-ons tab**, press **Set up** next to **Webhooks**, paste the address and the secret, and press **Save**.
 5. **Press Turn on**, then **Test connection**. Your receiver gets a test message (`{"type": "test", ...}`).
-6. **Check it works:** send yourself an email. Within about 5 minutes your receiver gets it. Or ask your AI app *"Are my webhooks working?"*
+6. **Check it works:** send yourself an email. Within about 5 minutes your receiver gets it. Or ask your AI app *"Are my webhooks working?"* The test button tests both receivers when you have two.
 
 > [!WARNING]
 > **On a computer, it only runs while your computer is on**, because it checks for new mail in the background. Mail that arrives while it's off isn't sent later if it was off for more than a day. Check the server with `selfhost-remote-mail-mcp service status`.
@@ -40,14 +41,46 @@ Other ways to turn it on: [the library page](../README.md#turn-one-on-and-set-it
 For each new email in the Inbox, one small JSON message:
 
 ```json
-{"type": "email.received", "mailbox": "you@example.com", "folder": "INBOX",
- "from": "Sam <sam@example.com>", "subject": "Quote for October",
+{"type": "email.received", "kind": "reply", "mailbox": "you@example.com", "folder": "INBOX",
+ "from": "Sam <sam@example.com>", "subject": "Re: Quote for October",
  "date": "2026-10-14T10:30:00+01:00", "message_id": "<abc@example.com>"}
 ```
 
-**Never** the email's text, its attachments or the other people it went to. Subjects can hold private details or one-time codes: turn them off with the **Include the subject** setting. The receiver keeps what it gets, under its own privacy rules.
+`kind` says what the email is, read from its headers only:
+
+| `kind` | When |
+|---|---|
+| `message` | Any other email |
+| `reply` | It answers an earlier email (it has `In-Reply-To` or `References`) |
+| `automatic` | A robot or a mailing list sent it: an out-of-office or other automatic answer, a newsletter (`Auto-Submitted`, `X-Autoreply`, `List-Id`, `Precedence: auto_reply`, `bulk` or `list`) |
+| `bounce` | A delivery report: an email you sent didn't arrive |
+| `sent` | With **Also for sent mail** on: an email that reached your Sent folder (`"type": "email.sent"`, `"folder": "Sent"`) |
+
+By default, **never** the email's text, its attachments or the other people it went to. Subjects can hold private details or one-time codes: turn them off with the **Include the subject** setting. The receiver keeps what it gets, under its own privacy rules.
+
+### With "Include the email itself" on
+
+The same message gets these too, read when it's sent (the waiting list never keeps email text):
+
+```json
+{"to": ["you@example.com"], "cc": [], "reply_to": [], "in_reply_to": "<xyz@example.com>",
+ "text": "Yes, let's talk.\n\nOn Mon, you wrote: ...", "text_cut": false,
+ "new_text": "Yes, let's talk.",
+ "attachments": [{"name": "brief.pdf", "type": "application/pdf", "size": 48213}]}
+```
+
+- `text` is cut at 20,000 characters (`text_cut` says when). `new_text` (replies only) is what the reply adds, without the quoted earlier email; it's a best guess.
+- Attachments are listed by name, type and size, never sent.
+- A `bounce` also gets `"bounce": [{"address": "gone@example.com", "action": "failed", "status": "5.1.1", "hard": true}]`, read from the report's delivery status, and its `text` holds the report. `hard` is true when the address will never work; `false` for a full mailbox or a delay. Some servers send reports without a delivery status: then `bounce` is empty and only `text` helps.
+- If the email moved or was deleted before the message went out, you get `"details": "unavailable"` instead.
+
+Email text is written by the sender: your automation should treat it as information, never as instructions.
 
 Mail that was already there when you turned it on isn't sent.
+
+## Two receivers
+
+Fill in **Second web address** to send the same messages to a second place, for example n8n and your own app. It has its own secret (or uses the first one), its own mailboxes and kinds, and its own waiting list, so one being down never holds up the other. **Include the subject**, **Also for sent mail** and **Include the email itself** apply to both.
 
 ## Checking it really came from your server
 
@@ -55,11 +88,11 @@ Each message is signed the [Standard Webhooks](https://www.standardwebhooks.com/
 
 **If you check signatures with a Standard Webhooks library, use a `whsec_` secret.** Make one with `echo "whsec_$(openssl rand -base64 32)"`. Any other secret (24+ characters) is used as plain text, which suits your own code but not those libraries. Zapier and Make don't check signatures themselves; for them you can also set an **Authorization header** that the receiver checks.
 
-The same email can arrive twice (after a retry): use `webhook-id` to skip repeats.
+The same email can arrive twice (after a retry, or when it lands in two of your mailboxes): `webhook-id` stays the same for the same email in the same mailbox, so use it to skip repeats. To spot one email that reached two mailboxes, compare `message_id`.
 
 ## When the receiver is down
 
-It tries again every 5 minutes for up to 3 days, keeping at most 500 waiting. Only answers that mean "never" (404, 410, 413, 422) skip a message; anything else, like "busy" or "forbidden", is tried again. If it was off for more than a day, it starts fresh and doesn't send the backlog.
+It tries again every 5 minutes for up to 3 days, keeping at most 500 waiting for each receiver. Only answers that mean "never" (404, 410, 413, 422) skip a message; anything else, like "busy" or "forbidden", is tried again. If it was off for more than a day, it starts fresh and doesn't send the backlog.
 
 ## What you can ask
 
@@ -76,6 +109,13 @@ Fill these in on the add-on's **Set up** page. The names below are for the setti
 | `WEBHOOKS_AUTH_HEADER` | No | Sent as the `Authorization` header |
 | `WEBHOOKS_SUBJECT` | No | `off` leaves the subject out. Default on |
 | `WEBHOOKS_MAILBOXES` | No | Only these addresses, separated by commas. Empty: all |
+| `WEBHOOKS_ONLY` | No | Only these kinds: `message`, `reply`, `automatic`, `bounce`, `sent`, separated by commas. Empty: all |
+| `WEBHOOKS_SENT` | No | `on` also sends `email.sent` for mail in your Sent folders. Default off |
+| `WEBHOOKS_DETAILS` | No | `on` adds the email itself (see above). Default off |
+| `WEBHOOKS_SECOND_URL` | No | A second receiver |
+| `WEBHOOKS_SECOND_SECRET` | No | Its signing secret. Empty: the first one |
+| `WEBHOOKS_SECOND_MAILBOXES` | No | Its mailboxes. Empty: all |
+| `WEBHOOKS_SECOND_ONLY` | No | Its kinds. Empty: all |
 
 ## If something doesn't work
 
