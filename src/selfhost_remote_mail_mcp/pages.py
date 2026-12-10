@@ -50,7 +50,7 @@ ADDON_HELP = {   # the library add-ons, in words for the settings page (others s
     "follow_ups": N_("Tells you which emails you sent got no reply in time."),
     "out_of_office": N_("While you're away, answers new emails with your message, once per person. Sends by itself."),
     "caldav": N_("Your calendar: see events, find free times and add events (iCloud, Fastmail, Nextcloud and others)."),
-    "webhooks": N_("Tells a web address of yours when new mail arrives: sender, subject and date, never the email itself."),
+    "webhooks": N_("Tells a web address of yours about each new email: who sent it, the subject and what kind it is. The email text only if you turn that on."),
 }
 ADDON_TITLES = {"calendar_invite": N_("Calendar invite"), "pdf_maker": N_("PDF maker"),
                 "invoices": N_("Invoices and quotes"), "phishing_alert": N_("Phishing alert"),
@@ -249,6 +249,8 @@ summary{cursor:pointer;font-weight:650;color:var(--brand);list-style:none;displa
 summary::-webkit-details-marker{display:none}
 summary::after{content:" +";font-weight:700}
 details[open] summary::after{content:" \\2013"}
+details.group{border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+details.group>.stack{margin-top:10px}
 .grid{display:grid;gap:14px;margin-top:14px}
 @media (min-width:560px){.grid.two{grid-template-columns:1fr 1fr}}
 .hint{font-weight:400;color:var(--ink-soft);font-size:.88rem;margin:6px 0 0}
@@ -404,13 +406,29 @@ def addon_setup(csrf: str, addon: dict, fields: list[dict], flash: tuple[str, st
     # the form
     if fields:
         boxes, halves = [], []
+        group: list = [None, False, 0]   # title of the open box, whether anything in it is set, where it starts
 
         def flush() -> None:
             if halves:
                 boxes.append(f'<div class="grid two">{"".join(halves)}</div>')
                 halves.clear()
 
+        def close_group() -> None:
+            flush()
+            if group[0]:
+                inner = "".join(boxes[group[2]:])
+                del boxes[group[2]:]
+                boxes.append(f'<details class="group"{" open" if group[1] else ""}><summary>{esc(_(group[0]))}</summary>'
+                             f'<div class="stack">{inner}</div></details>')
+            group[:] = [None, False, 0]
+
         for f in fields:
+            if (f.get("group") or None) != group[0]:
+                close_group()
+                if f.get("group"):
+                    group[:] = [f["group"], False, len(boxes)]
+            if group[0] and (f["has_value"] or f["where"] == "server"):
+                group[1] = True   # a box with something set in it starts open, so nothing set is hidden
             fid = "f_" + f["full"].lower()
             label = esc(_(f["label"])) + ("" if f["required"] else f' <span class="hint">{esc(_("optional"))}</span>')
             hint = f'<p class="hint">{esc(_(f["help"]))}</p>' if f["help"] else ""
@@ -444,7 +462,7 @@ def addon_setup(csrf: str, addon: dict, fields: list[dict], flash: tuple[str, st
             else:
                 flush()
                 boxes.append(box)
-        flush()
+        close_group()
         parts.append(f'<h2>{esc(_("Set up"))}</h2><p class="lead">'
                      + esc(_("Saved on your server, encrypted. Changes count right away.")) + "</p>"
                      f'<form method="post" action="/settings/addon/{esc(name)}" class="stack">{_csrf(csrf)}'

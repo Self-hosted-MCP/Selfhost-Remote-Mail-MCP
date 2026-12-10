@@ -128,7 +128,7 @@ SETTINGS = [
 ]
 ```
 
-`key` is the part after your add-on's prefix (`MY_QUOTES_CLIENT_NAME`). `"choices": "timezone"` shows a list of time zones instead of a text box. `required` shows **Needs setting up** until it's filled. `secret` boxes are never shown again once saved. When a required setting is missing, tell the user where to add it: `api.setup_link()` is the address of your setup page (empty when no web server runs, so there's no page).
+`key` is the part after your add-on's prefix (`MY_QUOTES_CLIENT_NAME`). `"choices": "timezone"` shows a list of time zones instead of a text box. `required` shows **Needs setting up** until it's filled. `secret` boxes are never shown again once saved. `"group": "Advanced"` puts settings in a box with that title, closed until tapped (open when something in it is set); settings in a row with the same group share one box. `"half": True` puts two settings side by side. When a required setting is missing, tell the user where to add it: `api.setup_link()` is the address of your setup page (empty when no web server runs, so there's no page).
 
 ### 4. Change drafts
 

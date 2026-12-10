@@ -622,3 +622,20 @@ def test_webhook_newsletters_are_automatic_not_replies(mailbox, hook):
     put(mailbox, mail(subject="Monthly update", Precedence="bulk"))
     run()
     assert [e["kind"] for e in events(sent)] == ["automatic", "automatic"]
+
+
+def test_setup_page_groups_fields_in_boxes():
+    from selfhost_remote_mail_mcp import pages
+    row = {"name": "webhooks", "about": "", "on": True, "library": True, "in_settings": False}
+
+    def field(key, group="", value="", where=""):
+        return {"key": key, "full": "WEBHOOKS_" + key, "label": key.title(), "help": "", "required": False, "lines": 1,
+                "secret": False, "half": False, "group": group, "choices": None, "value": value, "where": where,
+                "has_value": bool(value)}
+
+    html = pages.addon_setup("t", row, [field("URL"), field("SENT", "Options"), field("ONLY", "Options"),
+                                        field("SECOND_URL", "Second", where="server")], None)
+    assert html.index('name="WEBHOOKS_URL"') < html.index('<details class="group"><summary>Options</summary>')
+    assert html.count('<details class="group"') == 2
+    assert html.index('name="WEBHOOKS_ONLY"') < html.index("</details>")          # both Options fields in one box
+    assert '<details class="group" open><summary>Second</summary>' in html     # a box with a value set starts open

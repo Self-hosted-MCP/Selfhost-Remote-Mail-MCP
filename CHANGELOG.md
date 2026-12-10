@@ -2,6 +2,14 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org).
 
+## 0.21.1 (2026-12-10)
+
+A clearer webhooks setup page.
+
+- The two settings you need, the web address and the signing secret, are at the top. The rest is in three boxes that open on a tap: what each message holds, filters and login for the first address, and a second address. A box with something set in it starts open.
+- Plainer help for each setting, and the add-on's short description no longer says the email itself is never sent: since 0.21.0 it is, when you turn that on.
+- Add-on toolbox: a setting can name a `group`, and settings in a row with the same group show in one box.
+
 ## 0.21.0 (2026-12-10)
 
 Webhooks add-on: richer messages for automations that track replies and bounces. Everything new is off until you turn it on, and with the old settings a receiver gets the same as before plus one field, `kind`.
