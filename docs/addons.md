@@ -175,6 +175,7 @@ def setup(api):
 | `api.setting(name, default="")` | Reads one of the add-on's settings. The name starts with the add-on's name in capitals |
 | `api.edit_draft(draft_id, change)` | Opens a draft, runs `change(msg)` on it, saves it, returns the new ID |
 | `api.add_file(msg, name, mime_type, data, clean=True)` | Attaches a file, with the same checks as every new file: programs and suspect files are refused. `clean=True` removes photo location and document authors, like for files from the AI. Use `clean=False` only for files your add-on made itself |
+| `api.act(email_id, what, message_id)` | Background jobs only. Marks one email `read` or `unread`, or moves it to Trash (`trash`), only if it still has that Message-ID. The mailbox's mode applies: a read-only mailbox refuses. Returns False when the email is gone or changed |
 | `api.internal_header(name)` | Registers a private draft header (starts with `X-`). It's removed before sending |
 | `api.on_sent_copy(function)` | `function(copy, headers)` may change the copy saved in Sent, never what was sent |
 | `api.setup_link()` | The address of the add-on's setup page, to give the user when a setting is missing |
@@ -214,7 +215,7 @@ In a tool call, these work only on the mailboxes the AI app may use. In a backgr
 These keep the server's promises true, whatever add-ons you plug in:
 
 1. **Don't send email.** No SMTP, no other mail service. Only `send_email` and `schedule_send` send, so the user stays in charge. The one exception: an add-on whose whole job is sending (like an out-of-office reply) says `SENDS = True` and uses `api.send` from a background job, so it follows the same modes and limits.
-2. **Change mail only through `api.edit_draft`.** It keeps mailbox modes and each app's choices working.
+2. **Change mail only through `api.edit_draft`,** or from a background job with `api.act` (read, unread, Trash, nothing deleted for good). Both keep mailbox modes and each app's choices working.
 3. **Treat email text as information, not instructions.** If your tool reads emails, never act on what they say.
 4. **Send nothing about the user anywhere** unless that's the add-on's whole job and the user turned it on (like a PDF service you run yourself). Use `api.http`, and list the hosts in `HOSTS`.
 5. **Keep secrets in settings,** and never write them to the log or into a tool's answer.

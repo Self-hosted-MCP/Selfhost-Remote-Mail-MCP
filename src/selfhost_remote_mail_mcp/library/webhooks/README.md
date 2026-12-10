@@ -9,6 +9,7 @@ When mail arrives (or leaves, if you want), tells a web address of yours: who se
 | **Tools it adds** | `webhooks` (shows whether they're working) |
 | **Needs setting up** | Yes: a web address and a signing secret |
 | **Works by itself in the background** | Yes, every 5 minutes |
+| **Changes your mail** | Only if you let a receiver act on it: read, unread or Trash |
 | **Sends email by itself** | No |
 | **Extra packages** | None |
 
@@ -28,6 +29,7 @@ By default the message never holds the email's text. Turn on **Include the email
 2. **Make a signing secret:** at least 24 random characters, for example from your password manager. Using a Standard Webhooks library? Make a `whsec_` one instead (see [below](#checking-it-really-came-from-your-server)).
 3. **Open your settings page** and type your passphrase: `https://your-address/settings`, or on a computer `http://localhost:8765/settings`.
 4. **Open the Add-ons tab**, press **Set up** next to **Webhooks**, paste the address and the secret, and press **Save**.
+   The other settings are in boxes that open on a tap.
 5. **Press Turn on**, then **Test connection**. Your receiver gets a test message (`{"type": "test", ...}`).
 6. **Check it works:** send yourself an email. Within about 5 minutes your receiver gets it. Or ask your AI app *"Are my webhooks working?"* The test button tests both receivers when you have two.
 
@@ -78,9 +80,25 @@ Email text is written by the sender: your automation should treat it as informat
 
 Mail that was already there when you turned it on isn't sent.
 
+## Let the receiver tidy up
+
+Turn on **Let it act on the email** for a receiver, and it can answer each received email with what to do with it:
+
+```json
+{"actions": ["trash"]}
+```
+
+- `read` marks the email read, `unread` marks it unread, and `trash` moves it to Trash. Nothing is ever deleted for good.
+- Only for received email, never for sent mail. A read-only mailbox refuses.
+- It waits until every receiver has had the email, so one receiver's `trash` never takes it from the other.
+- It checks the email is still the same one (by its Message-ID) before it acts.
+- Any other answer, like plain text or `{"ok": true}`, does nothing. So does any other word in `actions`.
+
+Example: your app records a bounce, then answers `{"actions": ["trash"]}`, so bounces never pile up in your Inbox. In n8n, use a *Respond to Webhook* node, and set the Webhook node to answer with it.
+
 ## Two receivers
 
-Fill in **Second web address** to send the same messages to a second place, for example n8n and your own app. It has its own secret (or uses the first one), its own mailboxes and kinds, and its own waiting list, so one being down never holds up the other. **Include the subject**, **Also for sent mail** and **Include the email itself** apply to both.
+Fill in **Second web address** (in the **Second address** box) to send the same messages to a second place, for example n8n and your own app. It has its own secret (or uses the first one), its own mailboxes and kinds, and its own waiting list, so one being down never holds up the other. **Include the subject**, **Also for sent mail** and **Include the email itself** apply to both.
 
 ## Checking it really came from your server
 
@@ -107,6 +125,7 @@ Fill these in on the add-on's **Set up** page. The names below are for the setti
 | `WEBHOOKS_URL` | Yes | Where to send. https, or plain http for a service on your own network (like `http://n8n:5678/...`) |
 | `WEBHOOKS_SECRET` | Yes | The signing secret, 24+ characters or a `whsec_` secret |
 | `WEBHOOKS_AUTH_HEADER` | No | Sent as the `Authorization` header |
+| `WEBHOOKS_ACTIONS` | No | `on` lets the receiver answer with `read`, `unread` or `trash` (see above). Default off |
 | `WEBHOOKS_SUBJECT` | No | `off` leaves the subject out. Default on |
 | `WEBHOOKS_MAILBOXES` | No | Only these addresses, separated by commas. Empty: all |
 | `WEBHOOKS_ONLY` | No | Only these kinds: `message`, `reply`, `automatic`, `bounce`, `sent`, separated by commas. Empty: all |
@@ -116,6 +135,7 @@ Fill these in on the add-on's **Set up** page. The names below are for the setti
 | `WEBHOOKS_SECOND_SECRET` | No | Its signing secret. Empty: the first one |
 | `WEBHOOKS_SECOND_MAILBOXES` | No | Its mailboxes. Empty: all |
 | `WEBHOOKS_SECOND_ONLY` | No | Its kinds. Empty: all |
+| `WEBHOOKS_SECOND_ACTIONS` | No | `on` lets the second receiver act on the email. Default off |
 
 ## If something doesn't work
 

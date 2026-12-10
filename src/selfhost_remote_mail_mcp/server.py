@@ -4502,6 +4502,32 @@ class AddonAPI:
                 raise ToolError(f"add-on {self.name} only deletes drafts it made itself.")
             move(c, folder, [uid], need(found, "trash"))
 
+    def act(self, email_id: str, what: str, message_id: str) -> bool:
+        """Marks one email read ("read") or unread ("unread"), or moves it to Trash ("trash"). Background jobs
+        only. The mailbox's mode applies: a read-only mailbox, or the server's read-only mode, refuses. Nothing
+        happens unless the email at that ID still has this Message-ID (an ID can point to another email after a
+        move); then it returns False. Nothing is ever deleted for good."""
+        if ADDON_JOB.get() is None:
+            raise ToolError("act only works in a background job.")
+        if what not in ("trash", "read", "unread"):
+            raise ToolError(f"act: {what!r} isn't trash, read or unread.")
+        if not (message_id or "").strip():
+            return False
+        with self._mail() as c:
+            folder, uid = self._where(c, email_id, None)
+            try:
+                current = str(fetch_msg(c, folder, uid, full=False).get("Message-ID", "")).strip()
+            except Exception:   # gone or moved
+                return False
+            if current != message_id.strip():
+                return False
+            if what == "trash":
+                move(c, folder, [uid], need(roles(c, c.split(folder)[0]), "trash"))
+            else:
+                c.select_folder(folder)
+                (c.add_flags if what == "read" else c.remove_flags)([uid], [b"\\Seen"])
+        return True
+
     # -- reading mail. In a tool call: the AI app's own mailboxes, and IDs as that app sees them. In a background
     # job (api.every): every mailbox, one at a time, with IDs of that mailbox (pass account= with them).
     @contextmanager

@@ -2,6 +2,14 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org).
 
+## 0.22.0 (2026-12-10)
+
+Webhooks add-on: a receiver can now tidy up the email it was told about. Off until you turn it on, for each receiver.
+
+- New setting **Let it act on the email**: the receiver answers `{"actions": ["trash"]}`, `["read"]` or `["unread"]`, and the server does it on that email. Only for received email, never sent mail; nothing is deleted for good; a read-only mailbox refuses.
+- It waits until every receiver has had the email, and checks the email is still the same one before acting.
+- Add-on toolbox: `api.act(email_id, what, message_id)` for background jobs.
+
 ## 0.21.1 (2026-12-10)
 
 A clearer webhooks setup page.

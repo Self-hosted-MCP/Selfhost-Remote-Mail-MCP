@@ -407,5 +407,9 @@
  "What each message holds": "Що містить кожне повідомлення",
  "Where your server sends a message for each new email, for example an n8n, Zapier or Make webhook address. Use https, or http for an app on your own server.": "Куди ваш сервер надсилає повідомлення про кожен новий лист, наприклад на адресу вебхука n8n, Zapier або Make. Використовуйте https або http для застосунку на вашому власному сервері.",
  "on or off. on adds the email text, who else got it, attachment names and bounce details. Only for a receiver you trust. Empty means off.": "on або off. on додає текст листа, хто ще його отримав, назви вкладень і дані про повернення. Лише для отримувача, якому ви довіряєте. Якщо порожньо, то off.",
- "on or off. on also sends a message for each email you send. Empty means off.": "on або off. on надсилає повідомлення й про кожен лист, який надсилаєте ви. Якщо порожньо, то off."
+ "on or off. on also sends a message for each email you send. Empty means off.": "on або off. on надсилає повідомлення й про кожен лист, який надсилаєте ви. Якщо порожньо, то off.",
+ "Let it act on the email": "Дозволити діяти з листом",
+ "on or off. on lets this receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on або off. on дозволяє цьому отримувачу відповісти, що зробити з отриманим листом: trash, read або unread. Якщо порожньо, то off.",
+ "Second: let it act on the email": "Другий: дозволити діяти з листом",
+ "on or off. on lets the second receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on або off. on дозволяє другому отримувачу відповісти, що зробити з отриманим листом: trash, read або unread. Якщо порожньо, то off."
 }

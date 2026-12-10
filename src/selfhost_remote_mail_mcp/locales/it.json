@@ -407,5 +407,9 @@
  "What each message holds": "Cosa contiene ogni messaggio",
  "Where your server sends a message for each new email, for example an n8n, Zapier or Make webhook address. Use https, or http for an app on your own server.": "Dove il tuo server invia un messaggio per ogni nuova email, per esempio un indirizzo webhook di n8n, Zapier o Make. Usa https, oppure http per un'app sul tuo server.",
  "on or off. on adds the email text, who else got it, attachment names and bounce details. Only for a receiver you trust. Empty means off.": "on oppure off. on aggiunge il testo dell'email, chi altro l'ha ricevuta, i nomi degli allegati e i dettagli del rimbalzo. Solo per un ricevente di cui ti fidi. Se vuoto, vale off.",
- "on or off. on also sends a message for each email you send. Empty means off.": "on oppure off. on invia un messaggio anche per ogni email che invii. Se vuoto, vale off."
+ "on or off. on also sends a message for each email you send. Empty means off.": "on oppure off. on invia un messaggio anche per ogni email che invii. Se vuoto, vale off.",
+ "Let it act on the email": "Lascia che agisca sull'email",
+ "on or off. on lets this receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on oppure off. on permette a questo ricevente di rispondere indicando cosa fare con un'email ricevuta: trash, read o unread. Se vuoto, vale off.",
+ "Second: let it act on the email": "Secondo: lascia che agisca sull'email",
+ "on or off. on lets the second receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on oppure off. on permette al secondo ricevente di rispondere indicando cosa fare con un'email ricevuta: trash, read o unread. Se vuoto, vale off."
 }

@@ -407,5 +407,9 @@
  "What each message holds": "Isi setiap pesan",
  "Where your server sends a message for each new email, for example an n8n, Zapier or Make webhook address. Use https, or http for an app on your own server.": "Tujuan server Anda mengirim pesan untuk setiap email baru, misalnya alamat webhook n8n, Zapier, atau Make. Gunakan https, atau http untuk aplikasi di server Anda sendiri.",
  "on or off. on adds the email text, who else got it, attachment names and bounce details. Only for a receiver you trust. Empty means off.": "on atau off. on menambahkan isi email, siapa lagi yang menerimanya, nama lampiran, dan detail pantulan. Hanya untuk penerima yang Anda percaya. Kosong berarti off.",
- "on or off. on also sends a message for each email you send. Empty means off.": "on atau off. on juga mengirim pesan untuk setiap email yang Anda kirim. Kosong berarti off."
+ "on or off. on also sends a message for each email you send. Empty means off.": "on atau off. on juga mengirim pesan untuk setiap email yang Anda kirim. Kosong berarti off.",
+ "Let it act on the email": "Izinkan bertindak pada email",
+ "on or off. on lets this receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on atau off. on memungkinkan penerima ini menjawab dengan tindakan untuk email yang diterima: trash, read, atau unread. Kosong berarti off.",
+ "Second: let it act on the email": "Kedua: izinkan bertindak pada email",
+ "on or off. on lets the second receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on atau off. on memungkinkan penerima kedua menjawab dengan tindakan untuk email yang diterima: trash, read, atau unread. Kosong berarti off."
 }

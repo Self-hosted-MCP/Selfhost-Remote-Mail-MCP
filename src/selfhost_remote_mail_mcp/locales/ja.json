@@ -407,5 +407,9 @@
  "What each message holds": "各メッセージの内容",
  "Where your server sends a message for each new email, for example an n8n, Zapier or Make webhook address. Use https, or http for an app on your own server.": "新しいメールごとに、サーバーがメッセージを送る先です。例: n8n、Zapier、Make の webhook アドレス。https を使います。自分のサーバー上のアプリなら http も使えます。",
  "on or off. on adds the email text, who else got it, attachment names and bounce details. Only for a receiver you trust. Empty means off.": "on または off。on にすると、メール本文、ほかの受信者、添付ファイル名、バウンスの詳細が加わります。信頼できる受信側にのみ使ってください。空欄の場合は off です。",
- "on or off. on also sends a message for each email you send. Empty means off.": "on または off。on にすると、自分が送信したメールごとにもメッセージを送ります。空欄の場合は off です。"
+ "on or off. on also sends a message for each email you send. Empty means off.": "on または off。on にすると、自分が送信したメールごとにもメッセージを送ります。空欄の場合は off です。",
+ "Let it act on the email": "メールへの操作を許可",
+ "on or off. on lets this receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on または off。on にすると、この受信側が、受信したメールをどう扱うか(trash、read、unread)を返答できます。空欄の場合は off です。",
+ "Second: let it act on the email": "2つ目: メールへの操作を許可",
+ "on or off. on lets the second receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on または off。on にすると、2つ目の受信側が、受信したメールをどう扱うか(trash、read、unread)を返答できます。空欄の場合は off です。"
 }

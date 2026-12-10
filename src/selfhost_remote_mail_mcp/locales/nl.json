@@ -407,5 +407,9 @@
  "What each message holds": "Wat elk bericht bevat",
  "Where your server sends a message for each new email, for example an n8n, Zapier or Make webhook address. Use https, or http for an app on your own server.": "Waar je server een bericht naartoe stuurt voor elke nieuwe e-mail, bijvoorbeeld een webhook-adres van n8n, Zapier of Make. Gebruik https, of http voor een app op je eigen server.",
  "on or off. on adds the email text, who else got it, attachment names and bounce details. Only for a receiver you trust. Empty means off.": "on of off. on voegt de tekst van de e-mail toe, wie hem nog meer kreeg, namen van bijlagen en bounce-details. Alleen voor een ontvanger die je vertrouwt. Leeg betekent off.",
- "on or off. on also sends a message for each email you send. Empty means off.": "on of off. on stuurt ook een bericht voor elke e-mail die je verstuurt. Leeg betekent off."
+ "on or off. on also sends a message for each email you send. Empty means off.": "on of off. on stuurt ook een bericht voor elke e-mail die je verstuurt. Leeg betekent off.",
+ "Let it act on the email": "Laat het op de e-mail handelen",
+ "on or off. on lets this receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on of off. on laat deze ontvanger antwoorden met wat er met een ontvangen e-mail moet gebeuren: trash, read of unread. Leeg betekent off.",
+ "Second: let it act on the email": "Tweede: laat het op de e-mail handelen",
+ "on or off. on lets the second receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on of off. on laat de tweede ontvanger antwoorden met wat er met een ontvangen e-mail moet gebeuren: trash, read of unread. Leeg betekent off."
 }

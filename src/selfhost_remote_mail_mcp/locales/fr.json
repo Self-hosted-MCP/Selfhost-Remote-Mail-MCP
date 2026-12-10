@@ -407,5 +407,9 @@
  "What each message holds": "Ce que contient chaque message",
  "Where your server sends a message for each new email, for example an n8n, Zapier or Make webhook address. Use https, or http for an app on your own server.": "L'endroit où votre serveur envoie un message pour chaque nouvel e-mail, par exemple une adresse de webhook n8n, Zapier ou Make. Utilisez https, ou http pour une app sur votre propre serveur.",
  "on or off. on adds the email text, who else got it, attachment names and bounce details. Only for a receiver you trust. Empty means off.": "on ou off. on ajoute le texte de l'e-mail, les autres destinataires, les noms des pièces jointes et les détails de rejet. Seulement pour un récepteur de confiance. Par défaut : off.",
- "on or off. on also sends a message for each email you send. Empty means off.": "on ou off. on envoie aussi un message pour chaque e-mail que vous envoyez. Par défaut : off."
+ "on or off. on also sends a message for each email you send. Empty means off.": "on ou off. on envoie aussi un message pour chaque e-mail que vous envoyez. Par défaut : off.",
+ "Let it act on the email": "Autoriser à agir sur l'e-mail",
+ "on or off. on lets this receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on ou off. on permet à ce récepteur de répondre avec ce qu'il faut faire d'un e-mail reçu : trash, read ou unread. Par défaut : off.",
+ "Second: let it act on the email": "Deuxième : autoriser à agir sur l'e-mail",
+ "on or off. on lets the second receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on ou off. on permet au deuxième récepteur de répondre avec ce qu'il faut faire d'un e-mail reçu : trash, read ou unread. Par défaut : off."
 }

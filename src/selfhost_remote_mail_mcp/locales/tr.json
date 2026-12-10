@@ -407,5 +407,9 @@
  "What each message holds": "Her mesajın içeriği",
  "Where your server sends a message for each new email, for example an n8n, Zapier or Make webhook address. Use https, or http for an app on your own server.": "Sunucunuzun her yeni e-posta için mesaj gönderdiği yer, örneğin bir n8n, Zapier veya Make webhook adresi. https kullanın, kendi sunucunuzdaki bir uygulama için http de olur.",
  "on or off. on adds the email text, who else got it, attachment names and bounce details. Only for a receiver you trust. Empty means off.": "on veya off. on, e-posta metnini, kimlerin aldığını, ek adlarını ve geri dönme ayrıntılarını ekler. Yalnızca güvendiğiniz bir alıcı için. Boş bırakılırsa off.",
- "on or off. on also sends a message for each email you send. Empty means off.": "on veya off. on, gönderdiğiniz her e-posta için de mesaj gönderir. Boş bırakılırsa off."
+ "on or off. on also sends a message for each email you send. Empty means off.": "on veya off. on, gönderdiğiniz her e-posta için de mesaj gönderir. Boş bırakılırsa off.",
+ "Let it act on the email": "E-posta üzerinde işlem yapmasına izin ver",
+ "on or off. on lets this receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on veya off. on, bu alıcının alınan bir e-postayla ne yapılacağını yanıtlamasına izin verir: trash, read veya unread. Boş bırakılırsa off.",
+ "Second: let it act on the email": "İkinci: e-posta üzerinde işlem yapmasına izin ver",
+ "on or off. on lets the second receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on veya off. on, ikinci alıcının alınan bir e-postayla ne yapılacağını yanıtlamasına izin verir: trash, read veya unread. Boş bırakılırsa off."
 }

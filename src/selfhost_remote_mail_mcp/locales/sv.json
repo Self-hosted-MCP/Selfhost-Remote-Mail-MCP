@@ -407,5 +407,9 @@
  "What each message holds": "Vad varje meddelande innehåller",
  "Where your server sends a message for each new email, for example an n8n, Zapier or Make webhook address. Use https, or http for an app on your own server.": "Dit din server skickar ett meddelande för varje nytt e-postmeddelande, till exempel en webhook-adress från n8n, Zapier eller Make. Använd https, eller http för en app på din egen server.",
  "on or off. on adds the email text, who else got it, attachment names and bounce details. Only for a receiver you trust. Empty means off.": "on eller off. on lägger till e-posttexten, vilka andra som fick den, bilagornas namn och studsdetaljer. Bara för en mottagare du litar på. Tomt betyder off.",
- "on or off. on also sends a message for each email you send. Empty means off.": "on eller off. on skickar också ett meddelande för varje e-postmeddelande du skickar. Tomt betyder off."
+ "on or off. on also sends a message for each email you send. Empty means off.": "on eller off. on skickar också ett meddelande för varje e-postmeddelande du skickar. Tomt betyder off.",
+ "Let it act on the email": "Låt den agera på e-postmeddelandet",
+ "on or off. on lets this receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on eller off. on låter den här mottagaren svara med vad som ska göras med ett mottaget e-postmeddelande: trash, read eller unread. Tomt betyder off.",
+ "Second: let it act on the email": "Andra: låt den agera på e-postmeddelandet",
+ "on or off. on lets the second receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on eller off. on låter den andra mottagaren svara med vad som ska göras med ett mottaget e-postmeddelande: trash, read eller unread. Tomt betyder off."
 }

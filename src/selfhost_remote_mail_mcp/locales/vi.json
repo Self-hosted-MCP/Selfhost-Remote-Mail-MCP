@@ -407,5 +407,9 @@
  "What each message holds": "Mỗi tin nhắn chứa gì",
  "Where your server sends a message for each new email, for example an n8n, Zapier or Make webhook address. Use https, or http for an app on your own server.": "Nơi máy chủ của bạn gửi tin nhắn cho mỗi email mới, ví dụ địa chỉ webhook của n8n, Zapier hoặc Make. Dùng https, hoặc http cho ứng dụng trên máy chủ của riêng bạn.",
  "on or off. on adds the email text, who else got it, attachment names and bounce details. Only for a receiver you trust. Empty means off.": "on hoặc off. on thêm nội dung email, những ai khác nhận được, tên tệp đính kèm và chi tiết thư bị trả lại. Chỉ dùng cho bên nhận bạn tin tưởng. Để trống là off.",
- "on or off. on also sends a message for each email you send. Empty means off.": "on hoặc off. on gửi thêm một tin nhắn cho mỗi email bạn gửi đi. Để trống là off."
+ "on or off. on also sends a message for each email you send. Empty means off.": "on hoặc off. on gửi thêm một tin nhắn cho mỗi email bạn gửi đi. Để trống là off.",
+ "Let it act on the email": "Cho phép xử lý email",
+ "on or off. on lets this receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on hoặc off. on cho phép bên nhận này trả lời cách xử lý một email đã nhận: trash, read hoặc unread. Để trống là off.",
+ "Second: let it act on the email": "Thứ hai: cho phép xử lý email",
+ "on or off. on lets the second receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on hoặc off. on cho phép bên nhận thứ hai trả lời cách xử lý một email đã nhận: trash, read hoặc unread. Để trống là off."
 }

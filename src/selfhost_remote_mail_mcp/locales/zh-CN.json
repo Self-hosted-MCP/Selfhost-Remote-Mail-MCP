@@ -407,5 +407,9 @@
  "What each message holds": "每条消息包含什么",
  "Where your server sends a message for each new email, for example an n8n, Zapier or Make webhook address. Use https, or http for an app on your own server.": "你的服务器把每封新邮件的消息发往哪里，例如 n8n、Zapier 或 Make 的 webhook 地址。请使用 https；如果是你自己服务器上的应用，也可以用 http。",
  "on or off. on adds the email text, who else got it, attachment names and bounce details. Only for a receiver you trust. Empty means off.": "on 或 off。on 会加入邮件正文、其他收件人、附件名称和退信详情。仅用于你信任的接收方。留空则为 off。",
- "on or off. on also sends a message for each email you send. Empty means off.": "on 或 off。on 会在你每发出一封邮件时也发送一条消息。留空则为 off。"
+ "on or off. on also sends a message for each email you send. Empty means off.": "on 或 off。on 会在你每发出一封邮件时也发送一条消息。留空则为 off。",
+ "Let it act on the email": "允许它处理邮件",
+ "on or off. on lets this receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on 或 off。on 会让这个接收方可以回复如何处理收到的邮件:trash、read 或 unread。留空则为 off。",
+ "Second: let it act on the email": "第二个:允许它处理邮件",
+ "on or off. on lets the second receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on 或 off。on 会让第二个接收方可以回复如何处理收到的邮件:trash、read 或 unread。留空则为 off。"
 }
