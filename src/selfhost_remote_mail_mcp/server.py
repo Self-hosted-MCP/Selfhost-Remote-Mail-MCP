@@ -4931,13 +4931,15 @@ def addon_prefix(name: str) -> str:
 
 def clean_fields(raw) -> list[dict]:
     """An add-on's SETTINGS list, checked: each field has a key (without the add-on's prefix), a label, and
-    optionally help, required, lines (a bigger box) and secret (never shown again once saved)."""
+    optionally help, required, lines (a bigger box), secret (never shown again once saved) and group (a title:
+    fields in a row with the same group show in one box that opens on a tap)."""
     out = []
     for f in raw if isinstance(raw, (list, tuple)) else []:
         if isinstance(f, dict) and re.fullmatch(r"[A-Z][A-Z0-9_]{0,40}", str(f.get("key", ""))) and f.get("label"):
             out.append({"key": f["key"], "label": str(f["label"]), "help": str(f.get("help", "")),
                         "required": bool(f.get("required")), "lines": max(1, min(int(f.get("lines", 1) or 1), 8)),
                         "secret": bool(f.get("secret")), "half": bool(f.get("half")),
+                        "group": str(f.get("group") or "")[:80],
                         "choices": f.get("choices") if f.get("choices") == "timezone" else None})
     return out
 
