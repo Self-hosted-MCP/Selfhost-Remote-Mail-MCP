@@ -407,5 +407,9 @@
  "What each message holds": "Τι περιέχει κάθε μήνυμα",
  "Where your server sends a message for each new email, for example an n8n, Zapier or Make webhook address. Use https, or http for an app on your own server.": "Πού στέλνει ο διακομιστής σας ένα μήνυμα για κάθε νέο email, για παράδειγμα μια διεύθυνση webhook του n8n, του Zapier ή του Make. Χρησιμοποιήστε https ή http για μια εφαρμογή στον δικό σας διακομιστή.",
  "on or off. on adds the email text, who else got it, attachment names and bounce details. Only for a receiver you trust. Empty means off.": "on ή off. Το on προσθέτει το κείμενο του email, ποιοι άλλοι το έλαβαν, τα ονόματα των συνημμένων και στοιχεία επιστροφής. Μόνο για παραλήπτη που εμπιστεύεστε. Αν μείνει κενό, off.",
- "on or off. on also sends a message for each email you send. Empty means off.": "on ή off. Το on στέλνει μήνυμα και για κάθε email που στέλνετε εσείς. Αν μείνει κενό, off."
+ "on or off. on also sends a message for each email you send. Empty means off.": "on ή off. Το on στέλνει μήνυμα και για κάθε email που στέλνετε εσείς. Αν μείνει κενό, off.",
+ "Let it act on the email": "Να μπορεί να ενεργεί στο email",
+ "on or off. on lets this receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on ή off. Το on επιτρέπει σε αυτόν τον παραλήπτη να απαντά με το τι να γίνει με ένα email που λήφθηκε: trash, read ή unread. Αν μείνει κενό, off.",
+ "Second: let it act on the email": "Δεύτερη: να μπορεί να ενεργεί στο email",
+ "on or off. on lets the second receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on ή off. Το on επιτρέπει στον δεύτερο παραλήπτη να απαντά με το τι να γίνει με ένα email που λήφθηκε: trash, read ή unread. Αν μείνει κενό, off."
 }

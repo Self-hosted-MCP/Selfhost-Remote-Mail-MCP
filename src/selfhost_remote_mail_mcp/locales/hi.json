@@ -407,5 +407,9 @@
  "What each message holds": "हर संदेश में क्या होता है",
  "Where your server sends a message for each new email, for example an n8n, Zapier or Make webhook address. Use https, or http for an app on your own server.": "आपका सर्वर हर नए ईमेल के लिए संदेश कहाँ भेजता है, जैसे n8n, Zapier या Make का वेबहुक पता। https इस्तेमाल करें, या अपने ही सर्वर के ऐप के लिए http।",
  "on or off. on adds the email text, who else got it, attachment names and bounce details. Only for a receiver you trust. Empty means off.": "on या off। on ईमेल का टेक्स्ट, और किन्हें मिला, अटैचमेंट के नाम और बाउंस की जानकारी जोड़ता है। सिर्फ़ भरोसेमंद रिसीवर के लिए। खाली छोड़ने पर off।",
- "on or off. on also sends a message for each email you send. Empty means off.": "on या off। on होने पर आप जो ईमेल भेजते हैं, उनके लिए भी संदेश जाता है। खाली छोड़ने पर off।"
+ "on or off. on also sends a message for each email you send. Empty means off.": "on या off। on होने पर आप जो ईमेल भेजते हैं, उनके लिए भी संदेश जाता है। खाली छोड़ने पर off।",
+ "Let it act on the email": "उसे ईमेल पर कार्रवाई करने दें",
+ "on or off. on lets this receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on या off। on होने पर यह रिसीवर जवाब में बता सकता है कि मिले हुए ईमेल का क्या करना है: trash, read या unread। खाली छोड़ने पर off।",
+ "Second: let it act on the email": "दूसरा: उसे ईमेल पर कार्रवाई करने दें",
+ "on or off. on lets the second receiver answer with what to do with a received email: trash, read or unread. Empty means off.": "on या off। on होने पर दूसरा रिसीवर जवाब में बता सकता है कि मिले हुए ईमेल का क्या करना है: trash, read या unread। खाली छोड़ने पर off।"
 }

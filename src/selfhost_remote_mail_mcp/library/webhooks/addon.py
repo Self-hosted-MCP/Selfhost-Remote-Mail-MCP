@@ -31,6 +31,8 @@ SETTINGS = [
      "help": N_("Any of message, reply, automatic, bounce, sent, separated by commas. Empty means all.")},
     {"key": "AUTH_HEADER", "group": N_("First address: filters and login"), "label": N_("Authorization header"), "secret": True,
      "help": N_("Only if your receiver asks for one, like a header login in n8n. Sent as the Authorization header.")},
+    {"key": "ACTIONS", "group": N_("First address: filters and login"), "label": N_("Let it act on the email"),
+     "help": N_("on or off. on lets this receiver answer with what to do with a received email: trash, read or unread. Empty means off.")},
     {"key": "SECOND_URL", "group": N_("Second address"), "label": N_("Second web address"), "secret": True,
      "help": N_("Sends the same messages to a second app, with its own filters below.")},
     {"key": "SECOND_SECRET", "group": N_("Second address"), "label": N_("Second signing secret"), "secret": True,
@@ -39,6 +41,8 @@ SETTINGS = [
      "help": N_("Addresses separated by commas. Empty means all.")},
     {"key": "SECOND_ONLY", "half": True, "group": N_("Second address"), "label": N_("Second: only these kinds"),
      "help": N_("Any of message, reply, automatic, bounce, sent, separated by commas. Empty means all.")},
+    {"key": "SECOND_ACTIONS", "group": N_("Second address"), "label": N_("Second: let it act on the email"),
+     "help": N_("on or off. on lets the second receiver answer with what to do with a received email: trash, read or unread. Empty means off.")},
 ]
 KINDS = ("message", "reply", "automatic", "bounce", "sent")
 HEADERS = ("Auto-Submitted", "X-Autoreply", "X-Autorespond", "Precedence", "List-Id", "Content-Type")
@@ -47,6 +51,8 @@ RUN_BUDGET = 60          # seconds per run at most, so a slow receiver never hol
 DROP = {404, 410, 413, 422}   # the receiver will never take this one: skip it; anything else is tried again
 MAX_WAITING = 500
 KEEP_TRYING = 3 * 86400
+ACTS = ("read", "unread", "trash")   # what a receiver may ask for, done in this order
+ANSWER_BYTES = 4096
 TEXT_LIMIT = 20_000      # characters of email text in one message, at most
 ROBOT_SENDERS = re.compile(r"^(mailer-daemon|postmaster)@", re.I)
 QUOTE_START = re.compile(r"^(on .{1,200} wrote:|-{2,}\s*original message\s*-{2,}|_{10,})\s*$", re.I)
@@ -132,11 +138,13 @@ def setup(api):
     def receivers() -> list[dict]:
         """The places to send to: the first one, and the second when it's filled in. 'store' is its queue's name."""
         out = [{"store": "waiting", "url": s("URL").strip(), "key": key_bytes(s("SECRET")),
-                "mailboxes": s("MAILBOXES"), "only": s("ONLY"), "auth": s("AUTH_HEADER")}]
+                "mailboxes": s("MAILBOXES"), "only": s("ONLY"), "auth": s("AUTH_HEADER"),
+                "acts": on(s("ACTIONS"), False)}]
         if s("SECOND_URL").strip():
             out.append({"store": "waiting_2", "url": s("SECOND_URL").strip(),
                         "key": key_bytes(s("SECOND_SECRET") or s("SECRET")),
-                        "mailboxes": s("SECOND_MAILBOXES"), "only": s("SECOND_ONLY"), "auth": ""})
+                        "mailboxes": s("SECOND_MAILBOXES"), "only": s("SECOND_ONLY"), "auth": "",
+                        "acts": on(s("SECOND_ACTIONS"), False)})
         for r in out:
             r["mailboxes"] = {a.strip().lower() for a in r["mailboxes"].split(",") if a.strip()}
             r["only"] = {k.strip().lower() for k in r["only"].split(",") if k.strip()}
@@ -227,6 +235,7 @@ def setup(api):
         cache: dict[str, dict] = {}
         for target in targets:   # one receiver being down never holds up the other
             deliver(target, started, with_details, cache)
+        do_actions(now)
 
     def deliver(target: dict, started: float, with_details: bool, cache: dict) -> bool:
         """Sends this receiver's waiting messages, oldest first. False when it stopped early (down, busy, time up)."""
@@ -246,14 +255,19 @@ def setup(api):
             try:
                 status, _h, _b = api.http("POST", target["url"], data=body,
                                           headers=signed(item["id"], body, target["key"], target["auth"]),
-                                          timeout=15, max_bytes=1024)
+                                          timeout=15, max_bytes=ANSWER_BYTES)
             except api.ToolError:   # unreachable: try again next run, and don't hold up other add-ons' jobs
                 note(f"couldn't reach {host(target['url'])}", "webhook not delivered: receiver unreachable")
                 return False
             except Exception as exc:
                 note(f"couldn't send ({type(exc).__name__})", f"webhook not delivered: {type(exc).__name__}")
                 return False
+            wanted = asked(_b) if target["acts"] and 200 <= status < 300 and item["event"]["type"] == "email.received" else []
             with api.store() as data:
+                if wanted and item["event"].get("message_id") and item.get("ref"):
+                    entry = data.setdefault("acts", {}).setdefault(
+                        item["ref"], {"want": [], "message_id": item["event"]["message_id"], "first": time.time()})
+                    entry["want"] = [a for a in ACTS if a in entry["want"] or a in wanted]
                 queue = data.get(target["store"], [])
                 if 200 <= status < 300 or status in DROP:
                     if queue and queue[0]["id"] == item["id"]:
@@ -268,6 +282,34 @@ def setup(api):
                     api.log(f"webhook answered {status}; will retry")
                     return False
         return True
+
+    def asked(answer: bytes) -> list[str]:
+        """What a receiver asked to be done with the email, from a JSON answer like {"actions": ["trash"]}.
+        Anything else (no JSON, other words, a cut-off answer) asks for nothing."""
+        try:
+            wanted = json.loads(answer.decode("utf-8")).get("actions")
+        except (ValueError, UnicodeDecodeError, AttributeError):
+            return []
+        return [a for a in ACTS if isinstance(wanted, list) and a in wanted]
+
+    def do_actions(now: float) -> None:
+        """Does what receivers asked, once no receiver is still waiting for that email (its text is read when
+        it goes out), so trashing it never takes it away from the other one."""
+        with api.store() as data:
+            acts = data.get("acts", {})
+            busy = {w.get("ref") for r in ("waiting", "waiting_2") for w in data.get(r, [])}
+            ready = {ref: e for ref, e in acts.items() if ref not in busy}
+            data["acts"] = {ref: e for ref, e in acts.items() if ref in busy and now - e["first"] < KEEP_TRYING}
+        for ref, entry in ready.items():
+            for what in entry["want"]:
+                if what == "read" and "unread" in entry["want"]:
+                    continue   # asked for both: unread wins, it keeps the email in sight
+                try:
+                    if not api.act(ref, what, entry["message_id"]):
+                        break   # gone or moved since: nothing to do
+                except Exception as exc:   # a read-only mailbox, a mailbox that can't be reached
+                    note(f"couldn't {what} an email ({type(exc).__name__})", f"webhook action {what} not done: {type(exc).__name__}")
+                    break
 
     def note(error: str, log: str) -> None:
         with api.store() as data:

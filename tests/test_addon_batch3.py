@@ -290,8 +290,8 @@ def hook(monkeypatch):
     sent, answers = [], []
 
     class Resp:
-        def __init__(self, status): self.status, self.headers = status, {}
-        def read(self, n): return b""
+        def __init__(self, status, body=b""): self.status, self.headers, self.body = status, {}, body
+        def read(self, n): return self.body[:n]
         def __enter__(self): return self
         def __exit__(self, *e): pass
 
@@ -299,12 +299,15 @@ def hook(monkeypatch):
         def open(self, req, timeout):
             sent.append(req)
             status = answers.pop(0) if answers else 200
+            body = b""
+            if isinstance(status, tuple):   # (200, b'{"actions": ["trash"]}'): a receiver that answers
+                status, body = status
             if status == "down":
                 raise OSError("down")
             if status >= 400:
                 import urllib.error
                 raise urllib.error.HTTPError(req.full_url, status, "x", {}, None)
-            return Resp(status)
+            return Resp(status, body)
 
     monkeypatch.setattr(server.urllib.request, "build_opener", lambda *h: Opener())
 
@@ -639,3 +642,74 @@ def test_setup_page_groups_fields_in_boxes():
     assert html.count('<details class="group"') == 2
     assert html.index('name="WEBHOOKS_ONLY"') < html.index("</details>")          # both Options fields in one box
     assert '<details class="group" open><summary>Second</summary>' in html     # a box with a value set starts open
+
+
+def test_webhook_actions_trash_or_mark_only_when_turned_on(mailbox, hook, monkeypatch):
+    run, sent, answers = hook
+    flags = []
+    monkeypatch.setattr(FakeIMAP, "add_flags", lambda self, uids, f: flags.append(("add", list(uids), f)))
+    monkeypatch.setattr(FakeIMAP, "remove_flags", lambda self, uids, f: flags.append(("remove", list(uids), f)))
+    run()
+    put(mailbox, mail(subject="One"))
+    answers[:] = [(200, b'{"actions": ["trash"]}')]
+    run()
+    assert len(mailbox["INBOX"]) == 1 and not mailbox.get("Trash")   # off by default: the answer is ignored
+    monkeypatch.setenv("WEBHOOKS_ACTIONS", "on")
+    put(mailbox, mail(subject="Two"))
+    answers[:] = [(200, b'{"actions": ["trash", "delete", "forward"]}')]   # only trash, read and unread count
+    run()
+    assert len(mailbox["INBOX"]) == 1 and len(mailbox["Trash"]) == 1
+    put(mailbox, mail(subject="Three"))
+    answers[:] = [(200, b'{"actions": ["read"]}')]
+    run()
+    assert flags and flags[-1][0] == "add" and flags[-1][2] == [b"\\Seen"]
+    put(mailbox, mail(subject="Four"))
+    answers[:] = [(200, b'not json'), ]
+    before = len(flags)
+    run()
+    assert len(flags) == before and len(mailbox["INBOX"]) == 3   # an answer that isn't JSON asks for nothing
+
+
+def test_webhook_actions_wait_for_the_other_receiver_and_skip_sent_mail(mailbox, hook, monkeypatch):
+    run, sent, answers = hook
+    monkeypatch.setenv("WEBHOOKS_ACTIONS", "on")
+    monkeypatch.setenv("WEBHOOKS_SENT", "on")
+    monkeypatch.setenv("WEBHOOKS_DETAILS", "on")
+    monkeypatch.setenv("WEBHOOKS_SECOND_URL", "http://receiver:9000/in")
+    run()
+    put(mailbox, mail(subject="Keep me"))
+    answers[:] = [(200, b'{"actions": ["trash"]}'), "down"]   # the first says trash, the second is down
+    run()
+    assert len(mailbox["INBOX"]) == 1   # not yet: the second still needs to read it
+    run()   # the second takes it now; then it goes to Trash
+    second = [json.loads(r.data) for r in sent if r.full_url.startswith("http://receiver")]
+    assert second[-1]["text"].startswith("Hi there")
+    assert not mailbox["INBOX"] and len(mailbox["Trash"]) == 1
+    put(mailbox, mail(subject="Sent by me", sender="me@example.com"), folder="Sent")
+    answers[:] = [(200, b'{"actions": ["trash"]}'), 200]
+    run()
+    assert len(mailbox["Sent"]) == 1   # sent mail is never acted on
+
+
+def test_webhook_action_skips_a_changed_email_and_read_only_mailboxes_refuse(mailbox, hook, monkeypatch):
+    run, sent, answers = hook
+    monkeypatch.setenv("WEBHOOKS_ACTIONS", "on")
+    api = server.AddonAPI("webhooks")
+    with pytest.raises(server.ToolError):
+        api.act("INBOX#1", "trash", "<x@shop.test>")   # not in a background job
+    run()
+    put(mailbox, mail(subject="Swap"))
+    uid = max(mailbox["INBOX"])
+    token = server.ADDON_JOB.set("test")
+    try:
+        assert api.act(f"INBOX#{uid}", "trash", "<other@shop.test>") is False   # another email now: untouched
+        assert api.act(f"INBOX#{uid + 99}", "trash", "<x@shop.test>") is False   # gone
+        assert uid in mailbox["INBOX"]
+        monkeypatch.setenv("MAIL_READ_ONLY", "on")
+        import email as email_lib
+        mid = email_lib.message_from_bytes(mailbox["INBOX"][uid])["Message-ID"]
+        with pytest.raises(server.ToolError, match="(?i)read"):
+            api.act(f"INBOX#{uid}", "trash", mid)
+    finally:
+        server.ADDON_JOB.reset(token)
+    assert uid in mailbox["INBOX"]
