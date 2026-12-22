@@ -102,7 +102,7 @@ These are the product. A change that weakens one needs a very good reason and a 
 ## Making changes
 
 - Add or change behaviour → add or change a test in `tests/`. Run `uv run pytest -q` before you finish.
-- New tool → choose `READ`, `WRITE` or (for deleting) `DELETE` annotations honestly. Anything that sends is never `WRITE`.
+- New tool → choose `READ` or `WRITE` annotations honestly; for deleting, use `ToolAnnotations` with `destructive_hint=True` (add-ons: `DELETE`). Anything that sends is never `WRITE`.
 - Changing user-visible behaviour → update the matching page in `docs/` in the same change. The docs are written in plain, everyday language: short sentences, no jargon, no em dashes.
 - Updates only ever follow published releases (`releases/latest`): the `update` command, `.github/workflows/update-from-releases.yml` (forks, opt-in via `AUTO_UPDATE=on`) and `scripts/update.sh`. `.github/workflows/docker-image.yml` publishes the Docker image to ghcr.io and `.github/workflows/extension.yml` attaches the Claude Desktop extension (`.mcpb`) to the release, both only for published releases (or a release tag run by hand), only in the original repository. Keep it that way, keep third-party actions pinned to a commit, and keep `UPDATE_CHECK` off by default. The changelog HTML on the settings page comes from our own `CHANGELOG.md` and is the one page part that isn't escaped.
 - Hosting files (`Dockerfile`, `render.yaml`, `docker-compose.yml`) are user setup paths. If you change one, re-check the steps in the matching `docs/setup-*.md`.
