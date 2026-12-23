@@ -2,6 +2,13 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org).
 
+## 0.22.1 (2026-12-23)
+
+A security update. Nothing changes in how you use it.
+
+- Security: pypdf, the library that reads and cleans PDFs, is updated to 7.4.0. It fixes a known problem where a crafted PDF could use very much memory.
+- Newer versions of the calendar, PDF maker, time zone and HEIC photo libraries (caldav 3.7.0, fpdf2 2.9.0, tzdata 2026.6, pillow-heif 1.9.0).
+
 ## 0.22.0 (2026-12-10)
 
 Webhooks add-on: a receiver can now tidy up the email it was told about. Off until you turn it on, for each receiver.
