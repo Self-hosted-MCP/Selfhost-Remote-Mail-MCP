@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The web pages over real HTTP requests: settings login, sessions, forged forms, the icon."""
 import asyncio
+import hashlib
 import json
 import re
 import time
@@ -329,3 +330,52 @@ def test_about_names_the_license():
     html = pages.settings("t", [], [], None, 5, False, {"version": "1", "update": None, "changelog": "", "addons": []},
                           False, None, None, [], [])
     assert "GNU Affero General Public License v3.0" in html and "https://www.gnu.org/licenses/agpl-3.0.html" in html
+
+
+# ---------------------------------------------------------------- remembered sign-ins and the passphrase
+
+def remembered(client) -> dict:
+    """Signs in with "remember", and returns the one saved sign-in."""
+    server.SESSIONS_FILE.unlink(missing_ok=True)
+    server._sessions.clear()
+    r = client.post("/settings/login", data={"passphrase": PASS, "remember": "yes"},
+                    headers={"origin": "http://localhost"}, follow_redirects=False)
+    assert r.status_code == 303
+    (entry,) = json.loads(server.SESSIONS_FILE.read_text()).values()
+    return entry
+
+
+def restarted(client) -> TestClient:
+    """The same browser after a restart of the server."""
+    server._sessions.clear()
+    server._sessions_loaded = False
+    return client
+
+
+def test_a_remembered_sign_in_keeps_only_a_slow_hash(web, monkeypatch):
+    client, _ = web
+    pp = remembered(client)["pp"]
+    assert pp.startswith("pbkdf2:600000:") and server.check_passphrase(PASS, pp)
+    assert "Open settings" not in restarted(client).get("/settings").text
+    monkeypatch.setenv("LOGIN_PASSPHRASE", "another one")
+    assert "Open settings" in client.get("/settings").text
+
+
+def test_with_login_hash_older_sign_ins_keep_working(web, monkeypatch):
+    client, _ = web
+    stored = server.hash_passphrase(PASS)
+    monkeypatch.setenv("LOGIN_HASH", stored)
+    assert remembered(client)["pp"] == hashlib.sha256(stored.encode()).hexdigest()[:16]   # the same as before
+    assert "Open settings" not in restarted(client).get("/settings").text
+
+
+def test_sign_ins_that_no_longer_work_leave_the_file(web):
+    client, _ = web
+    remembered(client)
+    path = server.SESSIONS_FILE
+    saved = json.loads(path.read_text())
+    for entry in saved.values():
+        entry["pp"] = "0123456789abcdef"
+    path.write_text(json.dumps(saved))
+    assert "Open settings" in restarted(client).get("/settings").text
+    assert json.loads(path.read_text()) == {}
