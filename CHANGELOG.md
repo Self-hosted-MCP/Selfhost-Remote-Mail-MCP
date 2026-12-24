@@ -2,10 +2,13 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
+## 0.22.2 (2026-12-24)
+
+A security update.
 
 - Security: the sign-ins you asked to remember on the settings page are stored in a safer way.
 - After this update, sign in to the settings page once more if your passphrase is set as `LOGIN_PASSPHRASE`. With `LOGIN_HASH` (from `set-passphrase`) you stay signed in. Connected AI apps stay connected, and your passphrase stays the same.
+- Fix: a search that leaves out a word with an accent now works (imapclient, the library that talks to the mail server, is updated to 4.3.0).
 
 ## 0.22.1 (2026-12-23)
 
