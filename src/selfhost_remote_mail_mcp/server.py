@@ -58,6 +58,7 @@ import threading
 import time
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, replace
+from functools import lru_cache
 from email.header import decode_header, make_header
 from email.message import EmailMessage
 from email.policy import default as POLICY
@@ -2504,10 +2505,33 @@ _sessions_lock = threading.Lock()
 _sessions_loaded = False
 
 
+@lru_cache(maxsize=4)
+def _plain_mark(passphrase: str) -> str:
+    return hash_passphrase(passphrase)
+
+
+@lru_cache(maxsize=256)
+def _same_passphrase(passphrase: str, stored: str) -> bool:
+    return check_passphrase(passphrase, stored)
+
+
 def passphrase_mark() -> str:
-    """Changes whenever the passphrase changes, which signs out every remembered device."""
-    env = read_env()
-    return hashlib.sha256((env.get("LOGIN_HASH") or env.get("LOGIN_PASSPHRASE") or "").encode()).hexdigest()[:16]
+    """Kept with each sign-in, so a new passphrase signs every browser out. A plain LOGIN_PASSPHRASE is hashed the
+    slow way, like set-passphrase does; the result is kept in memory because pages ask for it on every request."""
+    cfg = read_env()
+    if cfg.get("LOGIN_HASH"):
+        return hashlib.sha256(cfg["LOGIN_HASH"].encode()).hexdigest()[:16]
+    plain = cfg.get("LOGIN_PASSPHRASE", "")
+    return _plain_mark(plain) if plain else ""
+
+
+def mark_ok(stored: str) -> bool:
+    """Whether a sign-in's mark belongs to the passphrase that is set now."""
+    cfg = read_env()
+    plain = cfg.get("LOGIN_PASSPHRASE", "")
+    if plain and not cfg.get("LOGIN_HASH"):
+        return _same_passphrase(plain, stored)
+    return hmac.compare_digest(stored, passphrase_mark())
 
 
 # Device log: which browsers are signed in, and every sign-in of the last 7 days (pages and AI app logins), so you
@@ -2600,7 +2624,7 @@ def signed_in_devices(current: dict | None = None) -> list[dict]:
     now = time.time()
     with _sessions_lock:
         _load_sessions()
-        live = [(k, v) for k, v in _sessions.items() if v["expires"] > now and v["pp"] == passphrase_mark()]
+        live = [(k, v) for k, v in _sessions.items() if v["expires"] > now and mark_ok(v["pp"])]
     return sorted(({"id": k[:16], "device": v.get("device", ""), "ip": v.get("ip", ""), "since": v.get("since"),
                     "seen": v.get("seen"), "remember": v.get("remember", False), "current": v is current}
                    for k, v in live), key=lambda d: d["seen"] or 0, reverse=True)
@@ -2629,8 +2653,11 @@ def _load_sessions() -> None:
         saved = json.loads(SESSIONS_FILE.read_text())
     except (OSError, ValueError):
         return
-    for k, v in saved.items():
+    good = {k: v for k, v in saved.items() if mark_ok(v.get("pp", ""))}
+    for k, v in good.items():
         _sessions.setdefault(k, {**v, "remember": True, "flash": None})
+    if len(good) < len(saved):   # sign-ins that no longer work don't stay in the file
+        _save_sessions()
 
 
 def new_session(remember: bool = False, request: Request | None = None) -> tuple[str, dict]:
@@ -2668,7 +2695,7 @@ def get_session(request: Request) -> dict | None:
         _load_sessions()
         session = _sessions.get(token_key(token))
     now = time.time()
-    if session and session["expires"] > now and hmac.compare_digest(session["pp"], passphrase_mark()):
+    if session and session["expires"] > now and mark_ok(session["pp"]):
         if "seen" in session and now - session["seen"] > 300:   # "last seen", written at most every 5 minutes
             with _sessions_lock:
                 session.update(seen=now, ip=client_ip(request))
