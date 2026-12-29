@@ -88,6 +88,7 @@ If your address is on your own domain (like `you@yourstudio.com`), the settings 
 | DreamHost | `imap.dreamhost.com` | `smtp.dreamhost.com` 587 | Mailbox password | |
 | OVHcloud (Europe) | `ssl0.ovh.net` | `ssl0.ovh.net` 465 / 587 | Mailbox password | Americas and Asia-Pacific: `imap.mail.ovh.ca` |
 | Rackspace Email | `secure.emailsrvr.com` | `secure.emailsrvr.com` 465 | Webmail password | |
+| [Free Custom Domain Email](https://freecustomdomain.email/#product) | `mail.freecustomdomain.email` | `mail.freecustomdomain.email` 465 / 587 | App password | In Freemail, open **Mail apps** to create the password and check your mailbox's server name. Use your full email address to sign in. |
 | cPanel, Plesk and most shared hosting | usually `mail.yourdomain.com` | usually `mail.yourdomain.com` 465 | Mailbox password | Your host's "email settings" or "mail client setup" page has the exact names |
 
 Not on the list? Search for "*your provider* IMAP settings" and look for the provider's own help page.
